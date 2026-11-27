@@ -1,0 +1,1259 @@
+{
+  "schemaVersion": 2,
+  "runtime": "portable",
+  "portable": {
+    "profile": "portable-wasm-v1",
+    "methodsEntry": "dist/methods.wasm",
+    "commands": [
+      "cmd_fs_collect_ts_project",
+      "cmd_fs_copy_files",
+      "cmd_fs_create_file",
+      "cmd_fs_create_folder",
+      "cmd_fs_delete",
+      "cmd_fs_list_entries",
+      "cmd_fs_load_package_types",
+      "cmd_fs_move_files",
+      "cmd_fs_read_file",
+      "cmd_fs_rename",
+      "cmd_fs_search_content",
+      "cmd_fs_stat",
+      "cmd_fs_write_binary",
+      "cmd_fs_write_file",
+      "cmd_git_ignored_paths",
+      "resource.get"
+    ]
+  },
+  "id": "@rightplace/code",
+  "version": "0.4.1",
+  "package": {
+    "sdkVersion": "^0.1.0",
+    "minHostVersion": "1.0.0-rc.20",
+    "publisher": {
+      "name": "RightPlace"
+    },
+    "requiresPlatformApi": {
+      "methods": 1
+    }
+  },
+  "name": "Code",
+  "author": "RightPlace Team",
+  "icon": "CodeXml",
+  "color": "#3b82f6",
+  "category": "Development",
+  "description": "Edit source code with Monaco. File tree sidebar, project-aware editing, multi-file tabs.",
+  "agent_instruction": "Edit source files with Monaco. Open files from the project folder tree, navigate across multiple tabs, save back to disk, and watch the tree for live changes. Read access requires code:read; write requires code:write; bulk delete or rename needs code:destructive.",
+  "published": true,
+  "defaultTabType": "editor",
+  "resourceTypes": [
+    "code_editor"
+  ],
+  "scopes": [
+    "code:read",
+    "code:write",
+    "code:destructive",
+    "events:emit",
+    "system:sidecar",
+    "native:capabilities",
+    "fs:local:read",
+    "fs:local:write",
+    "filesystem:read",
+    "filesystem:write",
+    "filesystem:delete",
+    "git:read"
+  ],
+  "nativeCapabilities": {
+    "isolatedMethods": [
+      "@rightplace/code.listEntries",
+      "@rightplace/code.readText",
+      "@rightplace/code.stat",
+      "@rightplace/code.gitIgnoredPaths",
+      "@rightplace/code.searchContent",
+      "@rightplace/code.writeText",
+      "@rightplace/code.writeBinary",
+      "@rightplace/code.createFile",
+      "@rightplace/code.createFolder",
+      "@rightplace/code.rename",
+      "@rightplace/code.copyFiles",
+      "@rightplace/code.moveFiles",
+      "@rightplace/code.remove"
+    ],
+    "browserIsolatedMethods": [
+      "@rightplace/code.listEntries",
+      "@rightplace/code.readText",
+      "@rightplace/code.stat",
+      "@rightplace/code.gitIgnoredPaths",
+      "@rightplace/code.searchContent",
+      "@rightplace/code.writeText",
+      "@rightplace/code.writeBinary",
+      "@rightplace/code.createFile",
+      "@rightplace/code.createFolder",
+      "@rightplace/code.rename",
+      "@rightplace/code.copyFiles",
+      "@rightplace/code.moveFiles",
+      "@rightplace/code.remove"
+    ],
+    "resourceFileRoots": [
+      {
+        "id": "code-root",
+        "resourceType": "code_editor",
+        "projectRelativePointer": "/rootPath",
+        "externalAbsolutePointer": "/rootPath",
+        "rights": [
+          "read",
+          "write"
+        ],
+        "legacyExternalAdoption": "pre-activation-owner-snapshot"
+      }
+    ]
+  },
+  "categories": [
+    {
+      "id": "navigation",
+      "label": "Navigation"
+    },
+    {
+      "id": "content",
+      "label": "Content"
+    },
+    {
+      "id": "lifecycle",
+      "label": "Lifecycle"
+    },
+    {
+      "id": "files",
+      "label": "Files"
+    },
+    {
+      "id": "system",
+      "label": "System"
+    }
+  ],
+  "methods": [
+    {
+      "name": "@rightplace/code.listOpenTabs",
+      "category": "navigation",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "paramsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "returnsSchema": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "rel_path",
+                "is_active",
+                "is_dirty"
+              ],
+              "properties": {
+                "rel_path": {
+                  "type": "string"
+                },
+                "language": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "is_active": {
+                  "type": "boolean"
+                },
+                "is_dirty": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "handler": "frontend",
+      "tags": [
+        "kind:getter",
+        "safety:read-only",
+        "metadata"
+      ]
+    },
+    {
+      "name": "@rightplace/code.getActiveFile",
+      "category": "navigation",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "paramsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "returnsSchema": {
+        "type": "object",
+        "required": [
+          "found"
+        ],
+        "properties": {
+          "found": {
+            "type": "boolean"
+          },
+          "rel_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line_count": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "is_dirty": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "handler": "frontend",
+      "tags": [
+        "kind:getter",
+        "safety:read-only",
+        "metadata",
+        "single"
+      ]
+    },
+    {
+      "name": "@rightplace/code.getSelection",
+      "category": "content",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "paramsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "returnsSchema": {
+        "type": "object",
+        "required": [
+          "found"
+        ],
+        "properties": {
+          "found": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rel_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start_line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "end_line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "start_col": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "end_col": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "handler": "frontend",
+      "tags": [
+        "kind:getter",
+        "safety:read-only",
+        "content"
+      ]
+    },
+    {
+      "name": "@rightplace/code.readFile",
+      "category": "content",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "paramsSchema": {
+        "type": "object",
+        "required": [
+          "rel_path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rel_path": {
+            "type": "string"
+          },
+          "max_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000000
+          }
+        }
+      },
+      "returnsSchema": {
+        "type": "object",
+        "required": [
+          "found"
+        ],
+        "properties": {
+          "found": {
+            "type": "boolean"
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bytes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "handler": "frontend",
+      "tags": [
+        "kind:getter",
+        "safety:read-only",
+        "content"
+      ]
+    },
+    {
+      "name": "@rightplace/code.openFile",
+      "category": "navigation",
+      "permission": "code:write",
+      "defaultEnabled": true,
+      "paramsSchema": {
+        "type": "object",
+        "required": [
+          "rel_path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rel_path": {
+            "type": "string"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "column": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        }
+      },
+      "returnsSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "handler": "frontend",
+      "tags": [
+        "kind:ui-trigger",
+        "safety:write",
+        "navigation"
+      ]
+    },
+    {
+      "name": "@rightplace/code.writeFile",
+      "category": "content",
+      "permission": "code:write",
+      "defaultEnabled": true,
+      "paramsSchema": {
+        "type": "object",
+        "required": [
+          "rel_path",
+          "content"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rel_path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "create_if_missing": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "returnsSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "bytes_written": {
+            "type": "integer"
+          }
+        }
+      },
+      "handler": "frontend",
+      "tags": [
+        "kind:setter",
+        "safety:write",
+        "content"
+      ]
+    },
+    {
+      "name": "@rightplace/code.replaceSelection",
+      "category": "content",
+      "permission": "code:write",
+      "defaultEnabled": true,
+      "paramsSchema": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "returnsSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "replaced_chars": {
+            "type": "integer"
+          }
+        }
+      },
+      "handler": "frontend",
+      "tags": [
+        "kind:setter",
+        "safety:write",
+        "content"
+      ]
+    },
+    {
+      "name": "@rightplace/code.formatFile",
+      "category": "content",
+      "permission": "code:write",
+      "defaultEnabled": true,
+      "paramsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rel_path": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Defaults to active file"
+          }
+        }
+      },
+      "returnsSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "rel_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "handler": "frontend",
+      "tags": [
+        "kind:action",
+        "safety:write",
+        "content"
+      ]
+    },
+    {
+      "name": "@rightplace/code.deleteFile",
+      "category": "lifecycle",
+      "permission": "code:destructive",
+      "defaultEnabled": false,
+      "paramsSchema": {
+        "type": "object",
+        "required": [
+          "rel_path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rel_path": {
+            "type": "string"
+          }
+        }
+      },
+      "returnsSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "handler": "frontend",
+      "tags": [
+        "kind:setter",
+        "safety:destructive",
+        "lifecycle"
+      ]
+    },
+    {
+      "name": "@rightplace/code.listEntries",
+      "category": "files",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "description": "List entries (files and folders) under a path inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "number"
+          },
+          "foldersOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
+      "name": "@rightplace/code.readText",
+      "category": "files",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "description": "Read a text file inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
+      "name": "@rightplace/code.stat",
+      "category": "files",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "description": "File metadata inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
+      "name": "@rightplace/code.gitIgnoredPaths",
+      "category": "files",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "description": "Names of git-ignored direct children of a directory.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
+      "name": "@rightplace/code.searchContent",
+      "category": "files",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "description": "Search file contents under a folder inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "folderPath": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "caseSensitive": {
+            "type": "boolean"
+          },
+          "wholeWord": {
+            "type": "boolean"
+          },
+          "extensions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "folderPath",
+          "basePath",
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
+      "name": "@rightplace/code.writeText",
+      "category": "files",
+      "permission": "code:write",
+      "defaultEnabled": true,
+      "description": "Write a text file inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath",
+          "content"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/code.writeBinary",
+      "category": "files",
+      "permission": "code:write",
+      "defaultEnabled": true,
+      "description": "Write bytes to a file inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "path",
+          "basePath",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/code.createFile",
+      "category": "files",
+      "permission": "code:write",
+      "defaultEnabled": true,
+      "description": "Create an empty file inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/code.createFolder",
+      "category": "files",
+      "permission": "code:write",
+      "defaultEnabled": true,
+      "description": "Create a folder inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/code.rename",
+      "category": "files",
+      "permission": "code:write",
+      "defaultEnabled": true,
+      "description": "Rename or move one entry inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "oldPath": {
+            "type": "string"
+          },
+          "newPath": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "oldPath",
+          "newPath",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/code.copyFiles",
+      "category": "files",
+      "permission": "code:write",
+      "defaultEnabled": true,
+      "description": "Copy entries into a directory inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "destDir": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sources",
+          "destDir",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/code.moveFiles",
+      "category": "files",
+      "permission": "code:write",
+      "defaultEnabled": true,
+      "description": "Move entries into a directory inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "destDir": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sources",
+          "destDir",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/code.remove",
+      "category": "files",
+      "permission": "code:destructive",
+      "defaultEnabled": true,
+      "description": "Delete a file or folder inside the Code folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:destructive"
+      ]
+    },
+    {
+      "name": "@rightplace/code.collectTsProject",
+      "category": "files",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "description": "Collect tsconfig, @types and project sources for the editor's TypeScript service.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "folderPath": {
+            "type": "string"
+          },
+          "page": {
+            "type": "object",
+            "properties": {
+              "cursor": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "folderPath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ],
+      "maxResultBytes": 16777216,
+      "timeoutMs": 300000
+    },
+    {
+      "name": "@rightplace/code.loadPackageTypes",
+      "category": "files",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "description": "Load one package's type declarations for the editor's TypeScript service.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "folderPath": {
+            "type": "string"
+          },
+          "packageName": {
+            "type": "string"
+          },
+          "page": {
+            "type": "object",
+            "properties": {
+              "cursor": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "folderPath",
+          "packageName"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ],
+      "maxResultBytes": 16777216,
+      "timeoutMs": 300000
+    },
+    {
+      "name": "@rightplace/code.health",
+      "category": "system",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "description": "Liveness probe for code sidecar registration. Returns ok + applet id + sidecar pid + node version + timestamp. No params required.",
+      "handler": "backend",
+      "runIn": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "returnsSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "appletId": {
+            "type": "string"
+          },
+          "pid": {
+            "type": "integer"
+          },
+          "nodeVersion": {
+            "type": "string"
+          },
+          "serverTs": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "appletId",
+          "pid",
+          "nodeVersion",
+          "serverTs"
+        ],
+        "additionalProperties": false
+      },
+      "tags": [
+        "kind:getter",
+        "safety:read-only",
+        "metadata",
+        "health"
+      ]
+    },
+    {
+      "name": "@rightplace/code.getResourceContext",
+      "category": "system",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "description": "Custom `rprp context resource` body for a code_editor resource — project folder + top-level entry summary.",
+      "handler": "backend",
+      "runIn": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "resourceId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "folderPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resourceId"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {
+        "type": "object",
+        "properties": {
+          "markdown": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "markdown"
+        ],
+        "additionalProperties": false
+      },
+      "tags": [
+        "kind:getter",
+        "safety:read-only",
+        "metadata",
+        "context"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "summarize-open-tabs",
+      "title": "Summarize what files are currently open in the editor",
+      "description": "Read-only digest: list open tabs, mark dirty ones, group by language. Useful before a context switch or before suggesting closing tabs.",
+      "path": "skills/summarize-open-tabs.md",
+      "requires": [
+        {
+          "method": "@rightplace/code.listOpenTabs",
+          "critical": true
+        },
+        {
+          "method": "@rightplace/code.getActiveFile",
+          "critical": true
+        }
+      ]
+    },
+    {
+      "id": "explain-current-selection",
+      "title": "Explain the highlighted code selection",
+      "description": "Pull the active selection and the surrounding file context, then explain what the code does. Read-only — never modifies the buffer.",
+      "path": "skills/explain-current-selection.md",
+      "requires": [
+        {
+          "method": "@rightplace/code.getSelection",
+          "critical": true
+        },
+        {
+          "method": "@rightplace/code.readFile",
+          "critical": true
+        }
+      ]
+    },
+    {
+      "id": "open-and-jump",
+      "title": "Open a file in the editor at a specific line",
+      "description": "Resolve a file reference (path, error trace, lint output) and open it at the right line. Confirms before navigating away from a dirty buffer.",
+      "path": "skills/open-and-jump.md",
+      "requires": [
+        {
+          "method": "@rightplace/code.openFile",
+          "critical": true
+        }
+      ]
+    }
+  ],
+  "events": {
+    "publishes": [],
+    "subscribes": [
+      "resource-updated"
+    ]
+  },
+  "outboundUrl": [],
+  "folderTemplate": "rightplace/code/{slug}",
+  "addForm": {
+    "fields": [
+      {
+        "id": "rootPath",
+        "type": "rp-folder-picker",
+        "key": "rootPath",
+        "label": "Project Folder",
+        "placeholder": "Choose Folder",
+        "required": true,
+        "nativeRootProfileId": "code-root"
+      },
+      {
+        "id": "name-env",
+        "type": "rp-name-env",
+        "key": "_meta",
+        "label": ""
+      }
+    ]
+  },
+  "frontend": {
+    "entry": "dist/index.js",
+    "mount": "mount"
+  },
+  "widgetPanels": [
+    {
+      "id": "code-widget",
+      "label": "Editor",
+      "iconName": "CodeXml",
+      "matchType": "editor",
+      "exportName": "WidgetPanel",
+      "order": 50
+    }
+  ],
+  "tools": [
+    "@rightplace/code.deleteFile",
+    "@rightplace/code.formatFile",
+    "@rightplace/code.getActiveFile",
+    "@rightplace/code.getSelection",
+    "@rightplace/code.listOpenTabs",
+    "@rightplace/code.openFile",
+    "@rightplace/code.readFile",
+    "@rightplace/code.replaceSelection",
+    "@rightplace/code.writeFile"
+  ],
+  "toolVersion": "2026-05-06-083846"
+}
