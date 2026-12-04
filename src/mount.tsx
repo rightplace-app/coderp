@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { ConfirmProvider, ToastProvider } from "@rightplace/ui";
 import type { AppletCtx } from "@rightplace/applet-sdk/v2";
 import CodePage from "./pages/CodePage";
+import EditorPreferences from "./pages/EditorPreferences";
 import CodeSettingsPage from "./pages/CodeSettingsPage";
 import { setViewStateBackend } from "@rightplace/applet-host-compat/compat/useViewState";
 import { TabParamsProvider } from "@rightplace/applet-host-compat/compat/useTabParams";
@@ -62,9 +63,11 @@ export function mount(container: HTMLElement, ctx: MountCtxLike): MountReturn {
           createElement(
             TabParamsProvider,
             { value: tabParams },
-            isSettings
-              ? createElement(CodeSettingsPage, { ctx })
-              : createElement(CodePage),
+            ctx.tabPath === "/settings/code-editor"
+              ? createElement(EditorPreferences, { ctx })
+              : isSettings
+                ? createElement(CodeSettingsPage, { ctx })
+                : createElement(CodePage),
           ),
         ),
       ),

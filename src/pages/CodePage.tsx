@@ -4,6 +4,7 @@ import { open as openFolderDialog } from "@tauri-apps/plugin-dialog";
 import { useTabParams } from "@/hooks/useTabParams";
 import { useResource } from "@/hooks/useResource";
 import { useSyncTabToFile } from "@shared/tab-sync/tab-file-sync";
+import { useEditorPreferences } from "../state/editorPreferences";
 import HomeEditorPanel from "@/components/home/HomeEditorPanel";
 import { bindCodeMethods } from "../compat/codeMethods";
 import { useAppletCtx } from "@rightplace/applet-host-compat/compat/appletCtx";
@@ -107,6 +108,7 @@ interface CodePageInnerProps {
 }
 
 function CodePageInner({ ctx, folderPath, sessionId, onFileOpen, renderDiagnostics, preparedEngine }: CodePageInnerProps) {
+  const { settings } = useEditorPreferences(ctx);
   const { state, hydrated, hydrationError, retryHydration } = useCodeAppletState(ctx, `code:doc:${sessionId}`);
   const appletVisibility = useAppletVisibility();
   const exitStateRef = useRef({ known: false, dirty: false, pending: true, unsafeHistory: false });
@@ -163,6 +165,7 @@ function CodePageInner({ ctx, folderPath, sessionId, onFileOpen, renderDiagnosti
         </div>
       ) : (
         <HomeEditorPanel
+          preferences={settings}
           folderPath={folderPath}
           sessionId={sessionId}
           onFileOpen={onFileOpen}

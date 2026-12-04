@@ -54,6 +54,7 @@ import { FilePlus, FolderPlus, Loader2, Pencil, Trash2, RefreshCw, Copy, Clipboa
 import { useCommonPaneMenu } from "@/hooks/useCommonPaneMenu";
 import { SidebarSearch } from "@/components/SidebarSearch";
 import { displayPath, pathBasename, pathDirname, trimTrailingSep } from "@/lib/pathUtils";
+import type { EditorPreferences } from "../state/editorPreferences";
 import { setupCodeProject } from "../setup/setupCodeProject";
 
 /** Get path segments using the file tree's path IDs, from the root to the file. */
@@ -160,6 +161,7 @@ interface FileActivity {
 }
 
 interface HomeEditorPanelProps {
+  preferences: EditorPreferences;
   folderPath: string;
   /** Unique key for persisting this editor session's state (open file, expanded folders, etc.). */
   sessionId?: string;
@@ -215,6 +217,7 @@ async function traceAsync<T>(
 
 export default function HomeEditorPanel({
   folderPath,
+  preferences,
   hydrated = true,
   renderDiagnostics,
   preparedEngine,
@@ -1512,7 +1515,7 @@ export default function HomeEditorPanel({
             value={value}
             readOnly={!activeFile || !!loadPhase}
             language={language}
-            wordWrap="on"
+            {...preferences}
             onChange={handleEditorChange}
             onLifecycle={handleEditorLifecycle}
             onMount={(editor: any) => {

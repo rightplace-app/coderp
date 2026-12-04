@@ -48,6 +48,7 @@
     "code_editor"
   ],
   "scopes": [
+    "applet:state",
     "code:read",
     "code:write",
     "code:destructive",
@@ -1230,6 +1231,15 @@
       }
     ]
   },
+  "globalRoutes": [
+    {
+      "path": "/settings/code-editor",
+      "label": "Editor",
+      "icon": "CodeXml",
+      "section": "settings",
+      "primary": false
+    }
+  ],
   "frontend": {
     "entry": "dist/index.js",
     "mount": "mount"
