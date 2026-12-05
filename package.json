@@ -1,8 +1,58 @@
 {
-  "name": "@rightplace-internal/code-development",
+  "name": "@rightplace-app/code",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.21.0",
   "scripts": {
-    "dev": "rprp applet dev"
+    "build": "vite build",
+    "dev": "rprp applet dev .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@crabnebula/tauri-plugin-drag": "2.1.0",
+    "@rightplace/applet-host-compat": "link:../../rightplace-project/packages/applet-host-compat",
+    "@rightplace/applet-sdk": "link:../../rightplace-project/apps/rightplace-applet-sdk",
+    "@rightplace/code-editor": "link:../../rightplace-project/packages/code-editor",
+    "@rightplace/file-navigator": "link:../../rightplace-project/packages/file-navigator",
+    "@rightplace/ui": "link:../../rightplace-project/packages/ui",
+    "@tanstack/react-virtual": "3.13.18",
+    "@tauri-apps/api": "2.10.1",
+    "@tauri-apps/plugin-dialog": "2.7.0",
+    "jotai": "2.19.1",
+    "lucide-react": "0.563.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@rightplace/applet-build": "link:../../rightplace-project/apps/rightplace-applet-build",
+    "@types/node": "25.5.2",
+    "@types/react": "19.2.10",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "4.7.0",
+    "jsdom": "25.0.1",
+    "typescript": "5.9.3",
+    "vite": "5.4.21",
+    "vitest": "2.1.9"
+  },
+  "pnpm": {
+    "overrides": {
+      "@crabnebula/tauri-plugin-drag": "2.1.0",
+      "@tanstack/react-virtual": "3.13.18",
+      "@tauri-apps/api": "2.10.1",
+      "@tauri-apps/plugin-dialog": "2.7.0",
+      "@types/node": "25.5.2",
+      "@types/react": "19.2.10",
+      "@types/react-dom": "19.2.3",
+      "@vitejs/plugin-react": "4.7.0",
+      "jotai": "2.19.1",
+      "lucide-react": "0.563.0",
+      "react": "19.2.4",
+      "react-dom": "19.2.4",
+      "typescript": "5.9.3",
+      "vite": "5.4.21",
+      "vitest": "2.1.9",
+      "rollup": "4.57.0"
+    }
   }
 }
