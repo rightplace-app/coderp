@@ -109,6 +109,7 @@ export default function ResourceCodePage() {
       folderPath={folderPath}
       sessionId={tabTarget && tabFile ? `${resource.id}:tab:${tabTarget.codeTab}` : (routeSessionId ?? resource.id)}
       initialFilePath={tabFile ?? undefined}
+      tabScoped={!!(tabTarget && tabFile)}
       resourceId={resource.id}
       onOpenInNewTab={openInNewTab}
       onFileOpen={handleFileOpen}
@@ -124,6 +125,8 @@ interface CodePageInnerProps {
   sessionId: string;
   /** The file a tab opened with "Open in New Tab" starts on (only while it has no saved open file). */
   initialFilePath?: string;
+  /** A tab opened with "Open in New Tab": its state lives with the host tab and goes when it closes. */
+  tabScoped?: boolean;
   resourceId: string;
   onOpenInNewTab?: (filePath: string) => void;
   onFileOpen: (filename: string) => void;
@@ -131,9 +134,9 @@ interface CodePageInnerProps {
   preparedEngine?: { ensureWorkersReady(): Promise<void> };
 }
 
-function CodePageInner({ ctx, folderPath, sessionId, initialFilePath, resourceId, onOpenInNewTab, onFileOpen, renderDiagnostics, preparedEngine }: CodePageInnerProps) {
+function CodePageInner({ ctx, folderPath, sessionId, initialFilePath, tabScoped, resourceId, onOpenInNewTab, onFileOpen, renderDiagnostics, preparedEngine }: CodePageInnerProps) {
   const { settings } = useEditorPreferences(ctx);
-  const { state, hydrated, hydrationError, retryHydration } = useCodeAppletState(ctx, `code:doc:${sessionId}`);
+  const { state, hydrated, hydrationError, retryHydration } = useCodeAppletState(ctx, `code:doc:${sessionId}`, { tabScoped });
   const appletVisibility = useAppletVisibility();
   const exitStateRef = useRef({ known: false, dirty: false, pending: true, unsafeHistory: false });
   const handleExitStateChange = useCallback((status: { known: boolean; dirty: boolean; pending: boolean; unsafeHistory: boolean }) => {

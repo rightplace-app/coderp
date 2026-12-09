@@ -11,6 +11,7 @@ import {
   defineAppletState,
   type AppletCtx,
   type AppletStateApi,
+  type AppletStateStorage,
 } from "@rightplace/applet-sdk/v2";
 
 import {
@@ -33,17 +34,40 @@ export interface UseCodeAppletStateResult {
   retryHydration(): void;
 }
 
+type TabViewState = {
+  capabilities?: { tabScope?: boolean };
+  get(key: string, options?: { scope?: "tab" }): Promise<unknown>;
+  set(key: string, value: unknown, options?: { scope?: "tab" }): Promise<void>;
+};
+
+/** Host tab-scoped view state (`ctx.sdk.viewState` `{ scope: "tab" }`); null on a host without it. */
+function createTabStorage(ctx: AppletCtx): AppletStateStorage | null {
+  const viewState = (ctx.sdk as unknown as { viewState?: TabViewState } | undefined)?.viewState;
+  if (viewState?.capabilities?.tabScope !== true) return null;
+  return {
+    async get(scopeKey) {
+      const value = await viewState.get(scopeKey, { scope: "tab" });
+      return typeof value === "string" ? value : null;
+    },
+    async set(scopeKey, value) {
+      await viewState.set(scopeKey, value, { scope: "tab" });
+    },
+  };
+}
+
 export function useCodeAppletState(
   ctx: AppletCtx,
   /** `code:doc:<sessionKey>` */
   key: string,
+  /** Keep this view's state with its host tab (removed when the tab closes) instead of the Resource. */
+  options?: { tabScoped?: boolean },
 ): UseCodeAppletStateResult {
   const stateRef = useRef<AppletStateApi | null>(null);
   if (stateRef.current == null) {
     const store = ctx.appletStore ?? createAppletStore();
     stateRef.current = defineAppletState({
       store,
-      storage: createCtxStorage(ctx, { resourceId: ctx.resourceId ?? "" }),
+      storage: (options?.tabScoped && createTabStorage(ctx)) || createCtxStorage(ctx, { resourceId: ctx.resourceId ?? "" }),
       key,
       atoms: {
         selectedFile: selectedFileAtom,

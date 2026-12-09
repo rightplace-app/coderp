@@ -333,13 +333,35 @@ export default function HomeEditorPanel({
 
   // Monaco editor instance ref (via onMount)
   const editorInstanceRef = useRef<any>(null);
-  useEffect(() => {
-    if (appletVisibility !== "visible" || !editorInstanceRef.current) return;
-    const frame = window.requestAnimationFrame(() => editorInstanceRef.current?.layout?.());
-    return () => window.cancelAnimationFrame(frame);
-  }, [appletVisibility]);
   // Navigator scroll container ref
   const navScrollRef = useRef<HTMLUListElement>(null);
+  // The visibility the scroll listeners read now (the Monaco listener is bound once at mount).
+  const visibilityRef = useRef(appletVisibility);
+  visibilityRef.current = appletVisibility;
+  // Last scroll offsets seen while the view was shown. A hidden tab lays out at zero size, which
+  // resets Monaco and the navigator to the top and reports 0 (or -1): those reports are not saved,
+  // and these offsets are put back when the tab shows again.
+  const lastEditorScrollRef = useRef<number | null>(null);
+  const lastNavScrollRef = useRef<number | null>(null);
+  const viewShown = useCallback(() => {
+    const root = panelRootRef.current;
+    return visibilityRef.current === "visible" && !!root && root.isConnected && root.offsetHeight > 0;
+  }, []);
+  useEffect(() => {
+    if (appletVisibility !== "visible" || !editorInstanceRef.current) return;
+    const frame = window.requestAnimationFrame(() => {
+      const editor = editorInstanceRef.current;
+      editor?.layout?.();
+      if (lastEditorScrollRef.current != null && editor?.getScrollTop?.() !== lastEditorScrollRef.current) {
+        editor?.setScrollTop?.(lastEditorScrollRef.current);
+      }
+      const nav = navScrollRef.current;
+      if (nav && lastNavScrollRef.current != null && nav.scrollTop !== lastNavScrollRef.current) {
+        nav.scrollTop = lastNavScrollRef.current;
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [appletVisibility]);
 
   // Buffer cache for preserving unsaved edits across file switches
   const bufferCacheRef = useRef<Map<string, BufferEntry>>(new Map());
@@ -645,6 +667,7 @@ export default function HomeEditorPanel({
             if (request !== openRequestRef.current || openFileRef.current !== filePath) return;
             if (savedEditorScroll && savedEditorScroll > 0) {
               editorInstanceRef.current?.setScrollTop?.(savedEditorScroll);
+              lastEditorScrollRef.current = savedEditorScroll;
             }
             editorScrollPersistArmedRef.current = true;
             setInitialRestoreComplete(true);
@@ -729,15 +752,18 @@ export default function HomeEditorPanel({
 
   // Persist navigator scroll position on scroll. Writes go straight to
   // `navScrollTopAtom` — the applet-state debounce flushes the value.
+  // The navigator is not rendered while the first roots load, so attach once it is.
+  const navigatorShown = !(rootsLoading && data.length === 0);
   useEffect(() => {
     const el = navScrollRef.current;
     if (!el) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const handleScroll = () => {
-      if (!navScrollPersistArmedRef.current) return;
+      if (!navScrollPersistArmedRef.current || !viewShown()) return;
+      lastNavScrollRef.current = el.scrollTop;
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
-        setNavScrollTop(el.scrollTop);
+        if (viewShown()) setNavScrollTop(el.scrollTop);
       }, 200);
     };
     el.addEventListener("scroll", handleScroll, { passive: true });
@@ -745,7 +771,7 @@ export default function HomeEditorPanel({
       el.removeEventListener("scroll", handleScroll);
       if (timer) clearTimeout(timer);
     };
-  }, [setNavScrollTop]);
+  }, [setNavScrollTop, navigatorShown, viewShown]);
 
   // Restore navigator scroll position after the first tree load AND
   // after the parent state has hydrated (otherwise navScrollTopRef snaps
@@ -759,6 +785,7 @@ export default function HomeEditorPanel({
         if (navScrollRef.current) {
           navScrollRef.current.scrollTop = savedScrollTop;
         }
+        lastNavScrollRef.current = savedScrollTop;
         navScrollRestoredRef.current = true;
         navScrollPersistArmedRef.current = true;
       });
@@ -1306,6 +1333,7 @@ export default function HomeEditorPanel({
     openFileRef.current = filePath;
     setPersistedOpenFilePath(filePath);
     setEditorScrollTop(0);
+    lastEditorScrollRef.current = null;
     onFileOpen?.(filename, filename.split(".").pop()?.toLowerCase() ?? "");
 
     const ancestors = getFilePathSegments(folderPath, filePath).slice(0, -1);
@@ -1560,11 +1588,13 @@ export default function HomeEditorPanel({
               editorScrollDisposableRef.current?.dispose?.();
               let scrollTimer: ReturnType<typeof setTimeout> | null = null;
               editorScrollDisposableRef.current = editor.onDidScrollChange?.(() => {
-                if (appletVisibility !== "visible") return;
-                if (!editorScrollPersistArmedRef.current) return;
+                if (!editorScrollPersistArmedRef.current || !viewShown()) return;
+                if ((editor.getLayoutInfo?.()?.height ?? 1) <= 0) return;
+                lastEditorScrollRef.current = editor.getScrollTop();
                 if (scrollTimer) clearTimeout(scrollTimer);
                 scrollTimer = setTimeout(() => {
-                  setEditorScrollTop(editor.getScrollTop());
+                  if (!viewShown() || (editor.getLayoutInfo?.()?.height ?? 1) <= 0) return;
+                  setEditorScrollTop(Math.max(0, editor.getScrollTop()));
                 }, 300);
               });
             }}
