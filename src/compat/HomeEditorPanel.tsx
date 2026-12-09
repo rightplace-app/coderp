@@ -50,7 +50,7 @@ import {
   navigatorCollapsedAtom,
 } from "../state/atoms.js";
 // (getCurrentWebview, revealItemInDir lifted to @shared/host-invoke above)
-import { FilePlus, FolderPlus, Loader2, Pencil, Trash2, RefreshCw, Copy, Clipboard, ClipboardPaste, ExternalLink, Scissors, Terminal, Save } from "lucide-react";
+import { FilePlus, FolderPlus, Loader2, Pencil, Trash2, RefreshCw, Copy, Clipboard, ClipboardPaste, ExternalLink, Scissors, Terminal, Save, SquareArrowOutUpRight } from "lucide-react";
 import { useCommonPaneMenu } from "@/hooks/useCommonPaneMenu";
 import { SidebarSearch } from "@/components/SidebarSearch";
 import { displayPath, pathBasename, pathDirname, trimTrailingSep } from "@/lib/pathUtils";
@@ -173,6 +173,10 @@ interface HomeEditorPanelProps {
   /** Core-provided, resource-independent Monaco handle; optional for old hosts. */
   preparedEngine?: { ensureWorkersReady(): Promise<void> };
   appletVisibility?: "visible" | "hidden";
+  /** The file a tab opened with "Open in New Tab" starts on (only while it has no saved open file). */
+  initialFilePath?: string;
+  /** Opens a file in a new tab; absent on a host that cannot, so the menu item is hidden. */
+  onOpenInNewTab?: (filePath: string) => void;
   onFileOpen?: (filename: string, ext: string) => void;
   onDirtyChange?: (dirty: boolean) => void;
   /** Fires when any file in the editor (current or cached) has unsaved changes. Used for close-tab confirmation. */
@@ -222,6 +226,8 @@ export default function HomeEditorPanel({
   renderDiagnostics,
   preparedEngine,
   appletVisibility = "visible",
+  initialFilePath,
+  onOpenInNewTab,
   onFileOpen,
   onDirtyChange,
   onDirtyBuffersChange,
@@ -947,6 +953,16 @@ export default function HomeEditorPanel({
         );
       } else {
         const parentPath = node.id.substring(0, node.id.lastIndexOf("/"));
+        if (onOpenInNewTab) {
+          items.push(
+            {
+              label: "Open in New Tab",
+              icon: SquareArrowOutUpRight,
+              onAction: () => onOpenInNewTab(node.id),
+            },
+            { label: "", separator: true, onAction: () => {} },
+          );
+        }
         items.push(
           {
             label: "New File",
@@ -1070,7 +1086,7 @@ export default function HomeEditorPanel({
 
       setCtxMenu({ x: event.clientX, y: event.clientY, items });
     },
-    [folderPath, expandedFolders, loadChildren, refreshParent, reloadFolder, notifyDirtyState, setPersistedOpenFilePath, setSelectedFile, updateFileLoad, applyFileContent],
+    [folderPath, expandedFolders, loadChildren, refreshParent, reloadFolder, notifyDirtyState, setPersistedOpenFilePath, setSelectedFile, updateFileLoad, applyFileContent, onOpenInNewTab],
   );
 
   // Empty-space context menu (New File / New Folder / Refresh)
@@ -1377,6 +1393,17 @@ export default function HomeEditorPanel({
     },
     [folderPath, onFileOpen, refreshParent, openFile, setPersistedOpenFilePath, setSelectedFile, fileSave],
   );
+
+  // A tab opened with "Open in New Tab" starts on its file once, and only while it has no saved open
+  // file: after that the tab's own saved state (restored above) is its truth.
+  const initialFileOpenedRef = useRef(false);
+  useEffect(() => {
+    if (!initialFilePath || initialFileOpenedRef.current) return;
+    if (!hydrated || rootsLoading || data.length === 0) return;
+    initialFileOpenedRef.current = true;
+    if (openFileRef.current) return;
+    openFile(initialFilePath);
+  }, [initialFilePath, hydrated, rootsLoading, data.length, openFile]);
 
   const handleFileSelect = useCallback((_ids: string[], node: FileNode) => {
     if (node.type === "file") openFile(node.id);

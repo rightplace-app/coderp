@@ -16,6 +16,7 @@ import {
   type AppletRenderDiagnostics,
 } from "@rightplace/applet-sdk/v2";
 import { useCodeAppletState } from "../state/use-code-applet-state.js";
+import { createOpenInNewTab, parseCodeTabPath, resolveTabFile } from "../lib/codeTabPath";
 import { Button } from "@rightplace/ui";
 import { FolderOpen, Loader2 } from "lucide-react";
 
@@ -68,6 +69,22 @@ export default function ResourceCodePage() {
     tabSync.onFileOpen(filename, ext);
   }, [tabSync]);
 
+  // A tab opened for one file ("Open in New Tab") carries it in its path query (ctx.tabPath): that tab
+  // keeps its own state and starts on that file. The primary tab (no query) behaves exactly as before.
+  const tabTarget = useMemo(() => parseCodeTabPath((ctx as { tabPath?: string }).tabPath), [ctx]);
+  const tabFile = tabTarget && folderPath ? resolveTabFile(folderPath, tabTarget.file) : null;
+  // Hidden (null) on a host that cannot hand the file to the new tab, instead of doing nothing.
+  const openInNewTab = useMemo(() => {
+    const open = createOpenInNewTab(ctx.sdk, resource?.id, folderPath);
+    return open
+      ? (filePath: string) => {
+          open(filePath).catch((error) =>
+            console.warn("[code] open in new tab failed", error instanceof Error ? error.message : String(error)),
+          );
+        }
+      : undefined;
+  }, [ctx.sdk, resource?.id, folderPath]);
+
   if (!resource) {
     return (
       <div className="page-code page-code--loading flex h-full items-center justify-center bg-background opacity-70">
@@ -90,7 +107,9 @@ export default function ResourceCodePage() {
     <CodePageInner
       ctx={ctx}
       folderPath={folderPath}
-      sessionId={routeSessionId ?? resource.id}
+      sessionId={tabTarget && tabFile ? `${resource.id}:tab:${tabTarget.codeTab}` : (routeSessionId ?? resource.id)}
+      initialFilePath={tabFile ?? undefined}
+      onOpenInNewTab={openInNewTab}
       onFileOpen={handleFileOpen}
       renderDiagnostics={ctx.renderDiagnostics}
       preparedEngine={preparedEngine}
@@ -102,12 +121,15 @@ interface CodePageInnerProps {
   ctx: AppletCtx;
   folderPath: string;
   sessionId: string;
+  /** The file a tab opened with "Open in New Tab" starts on (only while it has no saved open file). */
+  initialFilePath?: string;
+  onOpenInNewTab?: (filePath: string) => void;
   onFileOpen: (filename: string) => void;
   renderDiagnostics?: AppletRenderDiagnostics;
   preparedEngine?: { ensureWorkersReady(): Promise<void> };
 }
 
-function CodePageInner({ ctx, folderPath, sessionId, onFileOpen, renderDiagnostics, preparedEngine }: CodePageInnerProps) {
+function CodePageInner({ ctx, folderPath, sessionId, initialFilePath, onOpenInNewTab, onFileOpen, renderDiagnostics, preparedEngine }: CodePageInnerProps) {
   const { settings } = useEditorPreferences(ctx);
   const { state, hydrated, hydrationError, retryHydration } = useCodeAppletState(ctx, `code:doc:${sessionId}`);
   const appletVisibility = useAppletVisibility();
@@ -168,6 +190,8 @@ function CodePageInner({ ctx, folderPath, sessionId, onFileOpen, renderDiagnosti
           preferences={settings}
           folderPath={folderPath}
           sessionId={sessionId}
+          initialFilePath={initialFilePath}
+          onOpenInNewTab={onOpenInNewTab}
           onFileOpen={onFileOpen}
           hydrated={hydrated}
           renderDiagnostics={renderDiagnostics}
