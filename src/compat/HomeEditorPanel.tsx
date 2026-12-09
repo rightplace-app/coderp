@@ -56,6 +56,7 @@ import { SidebarSearch } from "@/components/SidebarSearch";
 import { displayPath, pathBasename, pathDirname, trimTrailingSep } from "@/lib/pathUtils";
 import type { EditorPreferences } from "../state/editorPreferences";
 import { setupCodeProject } from "../setup/setupCodeProject";
+import { useResourceNavigatorWidth } from "../state/navigatorWidth";
 
 /** Get path segments using the file tree's path IDs, from the root to the file. */
 function getFilePathSegments(root: string, file: string): string[] {
@@ -175,6 +176,10 @@ interface HomeEditorPanelProps {
   appletVisibility?: "visible" | "hidden";
   /** The file a tab opened with "Open in New Tab" starts on (only while it has no saved open file). */
   initialFilePath?: string;
+  /** The Code resource: the navigator width is kept per resource, shared by all its tabs. */
+  resourceId?: string;
+  /** The Applet's view-state store (`ctx.sdk.viewState`) that keeps that width. */
+  viewState?: { get?: (key: string) => Promise<unknown>; set?: (key: string, value: unknown) => Promise<void> };
   /** Opens a file in a new tab; absent on a host that cannot, so the menu item is hidden. */
   onOpenInNewTab?: (filePath: string) => void;
   onFileOpen?: (filename: string, ext: string) => void;
@@ -227,6 +232,8 @@ export default function HomeEditorPanel({
   preparedEngine,
   appletVisibility = "visible",
   initialFilePath,
+  resourceId,
+  viewState,
   onOpenInNewTab,
   onFileOpen,
   onDirtyChange,
@@ -271,7 +278,9 @@ export default function HomeEditorPanel({
   // store automatically because we're rendered inside its <Provider>.
   const [selectedFile, setSelectedFile] = useAtom(selectedFileAtom);
   const [expandedFolders, setExpandedFolders] = useAtom(expandedFoldersAtom);
-  const [navWidth, setNavWidth] = useAtom(navigatorWidthAtom);
+  // Per tab before; now per resource. The tab's own former width is the fallback until one is saved.
+  const sessionNavWidth = useAtomValue(navigatorWidthAtom);
+  const [navWidth, setNavWidth] = useResourceNavigatorWidth(viewState, resourceId, sessionNavWidth, hydrated && !initialFilePath);
   const [navCollapsed, setNavCollapsed] = useAtom(navigatorCollapsedAtom);
   const persistedOpenFilePath = useAtomValue(openFilePathAtom);
   const setPersistedOpenFilePath = useSetAtom(openFilePathAtom);

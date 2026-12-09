@@ -109,6 +109,7 @@ export default function ResourceCodePage() {
       folderPath={folderPath}
       sessionId={tabTarget && tabFile ? `${resource.id}:tab:${tabTarget.codeTab}` : (routeSessionId ?? resource.id)}
       initialFilePath={tabFile ?? undefined}
+      resourceId={resource.id}
       onOpenInNewTab={openInNewTab}
       onFileOpen={handleFileOpen}
       renderDiagnostics={ctx.renderDiagnostics}
@@ -123,13 +124,14 @@ interface CodePageInnerProps {
   sessionId: string;
   /** The file a tab opened with "Open in New Tab" starts on (only while it has no saved open file). */
   initialFilePath?: string;
+  resourceId: string;
   onOpenInNewTab?: (filePath: string) => void;
   onFileOpen: (filename: string) => void;
   renderDiagnostics?: AppletRenderDiagnostics;
   preparedEngine?: { ensureWorkersReady(): Promise<void> };
 }
 
-function CodePageInner({ ctx, folderPath, sessionId, initialFilePath, onOpenInNewTab, onFileOpen, renderDiagnostics, preparedEngine }: CodePageInnerProps) {
+function CodePageInner({ ctx, folderPath, sessionId, initialFilePath, resourceId, onOpenInNewTab, onFileOpen, renderDiagnostics, preparedEngine }: CodePageInnerProps) {
   const { settings } = useEditorPreferences(ctx);
   const { state, hydrated, hydrationError, retryHydration } = useCodeAppletState(ctx, `code:doc:${sessionId}`);
   const appletVisibility = useAppletVisibility();
@@ -191,6 +193,8 @@ function CodePageInner({ ctx, folderPath, sessionId, initialFilePath, onOpenInNe
           folderPath={folderPath}
           sessionId={sessionId}
           initialFilePath={initialFilePath}
+          resourceId={resourceId}
+          viewState={(ctx.sdk as unknown as { viewState?: { get?: (key: string) => Promise<unknown>; set?: (key: string, value: unknown) => Promise<void> } }).viewState}
           onOpenInNewTab={onOpenInNewTab}
           onFileOpen={onFileOpen}
           hydrated={hydrated}
