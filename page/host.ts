@@ -69,3 +69,13 @@ export async function chooseRootFolder(resourceId: string): Promise<string | nul
   });
   return picked.path;
 }
+
+/** Agent methods answered by the open editor (ctx.sdk.methodTarget). Returns the release. */
+export async function registerMethodTarget(
+  methods: string[],
+  handler: (method: string, params: unknown) => unknown | Promise<unknown>,
+): Promise<() => void> {
+  const api = codeCtx().sdk.methodTarget;
+  if (!api) return () => {};
+  return api.register(methods, handler);
+}

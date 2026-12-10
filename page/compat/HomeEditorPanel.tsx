@@ -14,7 +14,7 @@ import { useIsTabActive } from "../host-stubs/pane-stubs.js";
 import type { FileNode } from "@rightplace/file-navigator";
 import { ContextMenu } from "@rightplace/ui";
 import type { ContextMenuState, ContextMenuItem } from "@rightplace/ui";
-import { fileUrl, onFileDrop, revealItemInDir, startDrag } from "../host.js";
+import { fileUrl, onFileDrop, registerMethodTarget, revealItemInDir, startDrag } from "../host.js";
 import {
   createTauriFsSource,
   readFileContent,
@@ -47,7 +47,7 @@ import {
 import { FilePlus, FolderPlus, Loader2, Pencil, Trash2, RefreshCw, Copy, Clipboard, ClipboardPaste, ExternalLink, Scissors, Terminal, Save, SquareArrowOutUpRight } from "lucide-react";
 import { useCommonPaneMenu } from "../host-stubs/use-common-pane-menu.js";
 import { SidebarSearch } from "../compat/SidebarSearch.js";
-import { displayPath, pathBasename, pathDirname, trimTrailingSep } from "../host-stubs/path-utils.js";
+import { displayPath, pathBasename, pathDirname, pathJoin, trimTrailingSep } from "../host-stubs/path-utils.js";
 import type { EditorPreferences } from "../state/editorPreferences";
 import { setupCodeProject } from "../setup/setupCodeProject";
 import { useResourceNavigatorWidth } from "../state/navigatorWidth";
@@ -1463,6 +1463,119 @@ export default function HomeEditorPanel({
   }, [renderDiagnostics]);
 
   const activeFile = persistedOpenFilePath;
+
+  // ── Agent methods answered by this open editor (applet.json handler "frontend") ──
+  // Paths are relative to the Code folder. Reads and writes go through the same helpers the
+  // editor uses; the editor methods work on the file open here.
+  const agentStateRef = useRef({ folderPath, openFile, isDirty, activeFile });
+  agentStateRef.current = { folderPath, openFile, isDirty, activeFile };
+  useEffect(() => {
+    const toRel = (abs: string | null | undefined) => {
+      const base = agentStateRef.current.folderPath;
+      if (!abs) return null;
+      const norm = (p: string) => p.replace(/\\/g, "/");
+      const root = norm(base).replace(/\/+$/, "") + "/";
+      return norm(abs).startsWith(root) ? norm(abs).slice(root.length) : null;
+    };
+    const toAbs = (rel: unknown) => {
+      if (typeof rel !== "string" || rel.length === 0 || rel.split(/[\\/]/).includes("..")) {
+        throw new Error("rel_path must be a path inside the Code folder");
+      }
+      return pathJoin(agentStateRef.current.folderPath, ...rel.split(/[\\/]/));
+    };
+    const model = () => editorInstanceRef.current?.getModel?.() ?? null;
+    const languageOf = () => (model()?.getLanguageId?.() as string | undefined) ?? null;
+    const handler = async (method: string, raw: unknown) => {
+      const params = (raw ?? {}) as Record<string, unknown>;
+      const { activeFile: open, isDirty: dirty } = agentStateRef.current;
+      const verb = method.slice(method.lastIndexOf(".") + 1);
+      switch (verb) {
+        case "listOpenTabs":
+          return { items: open ? [{ rel_path: toRel(open), language: languageOf(), is_active: true, is_dirty: dirty }] : [] };
+        case "getActiveFile":
+          if (!open) return { found: false };
+          return { found: true, rel_path: toRel(open), language: languageOf(), line_count: model()?.getLineCount?.() ?? null, is_dirty: dirty };
+        case "getSelection": {
+          const editor = editorInstanceRef.current;
+          const sel = editor?.getSelection?.();
+          if (!open || !sel || !model()) return { found: false };
+          return {
+            found: true,
+            text: model().getValueInRange(sel),
+            rel_path: toRel(open),
+            start_line: sel.startLineNumber, start_col: sel.startColumn,
+            end_line: sel.endLineNumber, end_col: sel.endColumn,
+          };
+        }
+        case "readFile": {
+          const abs = toAbs(params.rel_path);
+          let content: string;
+          try {
+            content = await readFileContent(abs, agentStateRef.current.folderPath);
+          } catch {
+            return { found: false };
+          }
+          const max = typeof params.max_bytes === "number" ? params.max_bytes : 5_000_000;
+          const bytes = new TextEncoder().encode(content).length;
+          const truncated = bytes > max;
+          return { found: true, content: truncated ? content.slice(0, max) : content, bytes, truncated };
+        }
+        case "openFile": {
+          const abs = toAbs(params.rel_path);
+          const line = typeof params.line === "number" ? params.line : undefined;
+          const column = typeof params.column === "number" ? params.column : undefined;
+          agentStateRef.current.openFile(abs, line ? { line, column } : undefined);
+          return { ok: true };
+        }
+        case "writeFile": {
+          const abs = toAbs(params.rel_path);
+          const content = String(params.content ?? "");
+          if (params.create_if_missing === false) {
+            try {
+              await readFileContent(abs, agentStateRef.current.folderPath);
+            } catch {
+              throw new Error("The file does not exist");
+            }
+          }
+          await writeFileContent(abs, agentStateRef.current.folderPath, content);
+          if (abs === open) setValue(content);
+          return { ok: true, bytes_written: new TextEncoder().encode(content).length };
+        }
+        case "replaceSelection": {
+          const editor = editorInstanceRef.current;
+          const sel = editor?.getSelection?.();
+          if (!editor || !sel) throw new Error("No editor selection");
+          const text = String(params.text ?? "");
+          editor.executeEdits("agent", [{ range: sel, text, forceMoveMarkers: true }]);
+          return { ok: true, replaced_chars: text.length };
+        }
+        case "formatFile": {
+          const target = params.rel_path ? toAbs(params.rel_path) : open;
+          if (!target || target !== open) throw new Error("Open the file first to format it");
+          const editor = editorInstanceRef.current;
+          const before = model()?.getValue?.();
+          await editor?.getAction?.("editor.action.formatDocument")?.run?.();
+          return { ok: true, rel_path: toRel(target), changed: model()?.getValue?.() !== before };
+        }
+        case "deleteFile": {
+          const abs = toAbs(params.rel_path);
+          await deleteEntry(abs, agentStateRef.current.folderPath);
+          return { ok: true };
+        }
+        default:
+          throw new Error(`${method} is not answered by the editor`);
+      }
+    };
+    const names = ["listOpenTabs", "getActiveFile", "getSelection", "readFile", "openFile", "writeFile", "replaceSelection", "formatFile", "deleteFile"]
+      .map((verb) => `@rightplace/code.${verb}`);
+    let release: (() => void) | null = null;
+    let live = true;
+    void registerMethodTarget(names, handler)
+      .then((off) => { if (live) release = off; else off(); })
+      .catch((error) => console.warn("[code] agent methods are unavailable:", error));
+    return () => { live = false; release?.(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const breadcrumbPath = useMemo<FileNode[]>(() => {
     const path: FileNode[] = [{ id: folderPath, name: pathBasename(folderPath, "Files"), type: "folder" }];
     if (activeFile) {
