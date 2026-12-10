@@ -3,28 +3,10 @@
   "runtime": "portable",
   "portable": {
     "profile": "portable-wasm-v1",
-    "methodsEntry": "dist/methods.wasm",
-    "commands": [
-      "cmd_fs_collect_ts_project",
-      "cmd_fs_copy_files",
-      "cmd_fs_create_file",
-      "cmd_fs_create_folder",
-      "cmd_fs_delete",
-      "cmd_fs_list_entries",
-      "cmd_fs_load_package_types",
-      "cmd_fs_move_files",
-      "cmd_fs_read_file",
-      "cmd_fs_rename",
-      "cmd_fs_search_content",
-      "cmd_fs_stat",
-      "cmd_fs_write_binary",
-      "cmd_fs_write_file",
-      "cmd_git_ignored_paths",
-      "resource.get"
-    ]
+    "methodsEntry": "dist/methods.wasm"
   },
   "id": "@rightplace/code",
-  "version": "0.4.7",
+  "version": "0.5.0",
   "package": {
     "sdkVersion": "^0.1.0",
     "minHostVersion": "1.0.0-rc.20",
@@ -60,7 +42,11 @@
     "filesystem:read",
     "filesystem:write",
     "filesystem:delete",
-    "git:read"
+    "git:read",
+    "resources:read",
+    "resources:write",
+    "places:write",
+    "resource:config:write"
   ],
   "nativeCapabilities": {
     "isolatedMethods": [
@@ -618,6 +604,37 @@
       ]
     },
     {
+      "name": "@rightplace/code.readBase64",
+      "category": "files",
+      "permission": "code:read",
+      "defaultEnabled": true,
+      "description": "Reads a file inside the Code folder as base64 (for image and video previews).",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {
+        "type": "string"
+      },
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
       "name": "@rightplace/code.stat",
       "category": "files",
       "permission": "code:read",
@@ -988,82 +1005,6 @@
       ]
     },
     {
-      "name": "@rightplace/code.collectTsProject",
-      "category": "files",
-      "permission": "code:read",
-      "defaultEnabled": true,
-      "description": "Collect tsconfig, @types and project sources for the editor's TypeScript service.",
-      "handler": "backend",
-      "paramsSchema": {
-        "type": "object",
-        "properties": {
-          "folderPath": {
-            "type": "string"
-          },
-          "page": {
-            "type": "object",
-            "properties": {
-              "cursor": {
-                "type": "object"
-              }
-            },
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "folderPath"
-        ],
-        "additionalProperties": false
-      },
-      "returnsSchema": {},
-      "tags": [
-        "kind:getter",
-        "safety:read-only"
-      ],
-      "maxResultBytes": 16777216,
-      "timeoutMs": 300000
-    },
-    {
-      "name": "@rightplace/code.loadPackageTypes",
-      "category": "files",
-      "permission": "code:read",
-      "defaultEnabled": true,
-      "description": "Load one package's type declarations for the editor's TypeScript service.",
-      "handler": "backend",
-      "paramsSchema": {
-        "type": "object",
-        "properties": {
-          "folderPath": {
-            "type": "string"
-          },
-          "packageName": {
-            "type": "string"
-          },
-          "page": {
-            "type": "object",
-            "properties": {
-              "cursor": {
-                "type": "object"
-              }
-            },
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "folderPath",
-          "packageName"
-        ],
-        "additionalProperties": false
-      },
-      "returnsSchema": {},
-      "tags": [
-        "kind:getter",
-        "safety:read-only"
-      ],
-      "maxResultBytes": 16777216,
-      "timeoutMs": 300000
-    },
-    {
       "name": "@rightplace/code.health",
       "category": "system",
       "permission": "code:read",
@@ -1249,8 +1190,7 @@
       "id": "code-widget",
       "label": "Editor",
       "iconName": "CodeXml",
-      "matchType": "editor",
-      "exportName": "WidgetPanel",
+      "matchType": "code_editor",
       "order": 50
     }
   ],

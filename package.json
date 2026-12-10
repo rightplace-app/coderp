@@ -4,14 +4,10 @@
   "type": "module",
   "packageManager": "pnpm@10.21.0",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "dev": "rprp applet dev .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "build:page": "node scripts/build.mjs --page"
+    "test": "vitest run"
   },
   "dependencies": {
-    "@crabnebula/tauri-plugin-drag": "2.1.0",
     "@rightplace/applet-host-compat": "link:../../rightplace-project/packages/applet-host-compat",
     "@rightplace/applet-sdk": "link:../../rightplace-project/apps/rightplace-applet-sdk",
     "@rightplace/code-editor": "link:../../rightplace-project/packages/code-editor",
