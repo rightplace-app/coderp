@@ -9,7 +9,7 @@ import {
 } from "@rightplace/code-editor";
 import { createTauriProjectFs } from "../compat/tauriProjectFs.js";
 import { FileNavigator, useAsyncTree, findNodeById } from "@rightplace/file-navigator";
-import { FileBreadcrumbs, FileStatusBar } from "@rightplace/file-navigator";
+import { FileBreadcrumbs } from "@rightplace/file-navigator";
 import { useIsTabActive } from "../host-stubs/pane-stubs.js";
 import type { FileNode } from "@rightplace/file-navigator";
 import { ContextMenu } from "@rightplace/ui";
@@ -50,6 +50,8 @@ import { SidebarSearch } from "../compat/SidebarSearch.js";
 import { displayPath, pathBasename, pathDirname, pathJoin, trimTrailingSep } from "../host-stubs/path-utils.js";
 import type { EditorPreferences } from "../state/editorPreferences";
 import { setupCodeProject } from "../setup/setupCodeProject";
+import { useMaybeAppletCtx } from "./appletCtx.js";
+import { useGlobalFooter, type GlobalFooter } from "../lib/footer-sync.js";
 import { useResourceNavigatorWidth } from "../state/navigatorWidth";
 
 /** Get path segments using the file tree's path IDs, from the root to the file. */
@@ -1592,6 +1594,40 @@ export default function HomeEditorPanel({
   const saveLabel = savePhase === "pending" ? "Saving…" : savePhase === "error" ? "Save failed" : isDirty ? "Unsaved" : "Saved";
   const statusLanguage = editorStatus?.language ?? language;
 
+  // The editor status lives in the host's global footer (`ctx.sdk.workspaces.setFooter`), not in a bar of
+  // this page's own: the open file after the Applet name, the status on the right.
+  const appletCtx = useMaybeAppletCtx();
+  let footer: GlobalFooter | null = null;
+  if (activeFile && !loadPhase) {
+    const fileType = activeFile.split(".").pop() ?? "";
+    footer = mediaFile
+      ? {
+          label: pathBasename(activeFile),
+          items: [
+            { text: fileType.toUpperCase(), title: "File type" },
+            ...(mediaFile.width != null && mediaFile.height != null
+              ? [{ text: `${mediaFile.width} × ${mediaFile.height}`, title: "Dimensions" }] : []),
+            ...(mediaFile.size != null ? [{ text: formatFileSize(mediaFile.size), title: "File size" }] : []),
+          ],
+        }
+      : {
+          label: pathBasename(activeFile),
+          items: [
+            { text: saveLabel, tone: savePhase === "error" ? "attention" : saveLabel === "Saved" ? "muted" : "default" },
+            ...(editorStatus
+              ? [
+                  { text: `Ln ${editorStatus.cursorLine}, Col ${editorStatus.cursorCol}`, title: "Line and column" },
+                  { text: `Tab: ${editorStatus.tabSize}`, title: "Tab size", tone: "muted" as const },
+                  { text: "UTF-8", title: "Text encoding", tone: "muted" as const },
+                  { text: editorStatus.eolSequence, title: "Line endings", tone: "muted" as const },
+                ]
+              : []),
+            { text: LANGUAGE_LABELS[statusLanguage] ?? statusLanguage, title: "Language" },
+          ],
+        };
+  }
+  useGlobalFooter(appletCtx, footer);
+
   return (
     <div ref={panelRootRef} className="comp-code-editor-panel absolute inset-0 flex" data-applet-visibility={appletVisibility}>
       {isDragOver && <div className="absolute inset-0 z-50 border-2 border-primary/40 pointer-events-none" />}
@@ -1736,36 +1772,6 @@ export default function HomeEditorPanel({
             </div>
           )}
         </div>
-        {activeFile && !loadPhase && (
-          <FileStatusBar label="Editor status">
-            {mediaFile ? (
-              <>
-                <span className="comp-code-editor-panel__file-type uppercase">{activeFile.split(".").pop()}</span>
-                {mediaFile.width != null && mediaFile.height != null && (
-                  <span>{mediaFile.width} × {mediaFile.height}</span>
-                )}
-                {mediaFile.size != null && <span>{formatFileSize(mediaFile.size)}</span>}
-              </>
-            ) : (
-              <>
-                <span className="comp-code-editor-panel__save-state mr-auto" role="status">{saveLabel}</span>
-                {editorStatus && (
-                  <>
-                    <span className="comp-code-editor-panel__cursor-position tabular-nums" title="Line and column">
-                      Ln {editorStatus.cursorLine}, Col {editorStatus.cursorCol}
-                    </span>
-                    <span title="Tab size">Tab: {editorStatus.tabSize}</span>
-                    <span title="Text encoding">UTF-8</span>
-                    <span title="Line endings">{editorStatus.eolSequence}</span>
-                  </>
-                )}
-                <span className="comp-code-editor-panel__file-type capitalize">
-                  {LANGUAGE_LABELS[statusLanguage] ?? statusLanguage}
-                </span>
-              </>
-            )}
-          </FileStatusBar>
-        )}
       </div>
 
       {/* Context menu */}
