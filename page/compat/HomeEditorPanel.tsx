@@ -28,10 +28,13 @@ import {
   statEntry,
 } from "../compat/tauriFsSource.js";
 import { copyFilesToClipboard, readFilesFromClipboard, cutFilesToClipboard, consumeCutPaths } from "../compat/clipboardFiles.js";
+import { useSidebarHost } from "@rightplace/applet-sdk/v2";
 import type {
+  AppletCtx,
   AppletRenderDiagnostics,
   AppletRenderOperation,
   AppletRenderStage,
+  SidebarModel,
 } from "@rightplace/applet-sdk/v2";
 // (resolveResource lifted to @shared/host-invoke alongside other tauri surfaces)
 import {
@@ -47,6 +50,13 @@ import {
 import { FilePlus, FolderPlus, Loader2, Pencil, Trash2, RefreshCw, Copy, Clipboard, ClipboardPaste, ExternalLink, Scissors, Terminal, Save, SquareArrowOutUpRight } from "lucide-react";
 import { useCommonPaneMenu } from "../host-stubs/use-common-pane-menu.js";
 import { SidebarSearch } from "../compat/SidebarSearch.js";
+import { useCodeSearch } from "../compat/useCodeSearch.js";
+import {
+  buildCodeHostSidebarModel,
+  dispatchCodeSidebarAction,
+  type CodeSidebarIndex,
+  type CodeSidebarMode,
+} from "../lib/code-host-sidebar.js";
 import { displayPath, pathBasename, pathDirname, pathJoin, trimTrailingSep } from "../host-stubs/path-utils.js";
 import type { EditorPreferences } from "../state/editorPreferences";
 import { setupCodeProject } from "../setup/setupCodeProject";
@@ -321,6 +331,8 @@ export default function HomeEditorPanel({
   const [inlineInput, setInlineInput] = useState<InlineInput | null>(null);
   const [initialRestoreComplete, setInitialRestoreComplete] = useState(false);
   const { buildMenu } = useCommonPaneMenu();
+  const [sidebarMode, setSidebarMode] = useState<CodeSidebarMode>("nav");
+  const search = useCodeSearch({ folderPath });
 
   // Mirror the persisted open-file path into a ref so synchronous read
   // sites (callbacks, scroll-restore branches) don't have to re-render
@@ -937,9 +949,8 @@ export default function HomeEditorPanel({
   }, [folderPath, handleSave, selectedFile, reloadFolder]);
 
   // Context menu handler
-  const handleContextMenu = useCallback(
-    (node: FileNode, event: React.MouseEvent) => {
-      event.stopPropagation();
+  const buildNodeMenuItems = useCallback(
+    (node: FileNode): ContextMenuItem[] => {
       const items: ContextMenuItem[] = [];
 
       if (node.type === "folder") {
@@ -1106,15 +1117,19 @@ export default function HomeEditorPanel({
         },
       );
 
-      setCtxMenu({ x: event.clientX, y: event.clientY, items });
+      return items;
     },
     [folderPath, expandedFolders, loadChildren, refreshParent, reloadFolder, notifyDirtyState, setPersistedOpenFilePath, setSelectedFile, updateFileLoad, applyFileContent, onOpenInNewTab],
   );
 
+  const handleContextMenu = useCallback((node: FileNode, event: React.MouseEvent) => {
+    event.stopPropagation();
+    setCtxMenu({ x: event.clientX, y: event.clientY, items: buildNodeMenuItems(node) });
+  }, [buildNodeMenuItems]);
+
   // Empty-space context menu (New File / New Folder / Refresh)
-  const handleEmptyContextMenu = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
+  const buildEmptyMenuItems = useCallback(
+    (): ContextMenuItem[] => {
       const parentPath = folderPath;
       const items: ContextMenuItem[] = [
         {
@@ -1166,10 +1181,15 @@ export default function HomeEditorPanel({
           onAction: () => revealItemInDir(parentPath),
         },
       ];
-      setCtxMenu({ x: e.clientX, y: e.clientY, items });
+      return items;
     },
     [folderPath, reloadFolder],
   );
+
+  const handleEmptyContextMenu = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCtxMenu({ x: e.clientX, y: e.clientY, items: buildEmptyMenuItems() });
+  }, [buildEmptyMenuItems]);
 
   // Editor area context menu (replaces Monaco's built-in menu)
   const handleEditorContextMenu = useCallback(
@@ -1216,12 +1236,13 @@ export default function HomeEditorPanel({
 
   // ── Callbacks for FileNavigator inline create / rename ──────────
   const handleCreate = useCallback(
-    async (name: string, type: "file" | "folder") => {
+    async (name: string, type?: "file" | "folder") => {
       if (!inlineInput) return;
       const trimmed = name.trim();
       if (!trimmed) { setInlineInput(null); return; }
+      const kind = type ?? (inlineInput.type === "folder" ? "folder" : "file");
       try {
-        if (type === "file") {
+        if (kind === "file") {
           const filePath = `${inlineInput.parentPath}/${trimmed}`;
           await createFile(filePath, folderPath);
           refreshParent(inlineInput.parentPath);
@@ -1243,7 +1264,7 @@ export default function HomeEditorPanel({
           refreshParent(inlineInput.parentPath);
         }
       } catch (e) {
-        console.error(`Create ${type} failed:`, e);
+        console.error(`Create ${kind} failed:`, e);
       }
       setInlineInput(null);
     },
@@ -1628,10 +1649,73 @@ export default function HomeEditorPanel({
   }
   useGlobalFooter(appletCtx, footer);
 
+  const sidebarCapabilities = appletCtx?.sdk?.workspaces?.capabilities;
+  const sidebarIndexRef = useRef<CodeSidebarIndex>({
+    matchRefs: new Map(),
+    filePaths: new Map(),
+  });
+  const sidebarModel = useMemo<SidebarModel | null>(() => buildCodeHostSidebarModel({
+    sidebarMode,
+    folderPath,
+    data,
+    rootsLoading,
+    selectedFile,
+    expandedFolders,
+    loadingIds,
+    inlineInput,
+    isDirty,
+    fileSave,
+    search,
+  }, sidebarCapabilities, sidebarIndexRef.current), [
+    sidebarCapabilities, sidebarMode, folderPath, data, rootsLoading,
+    selectedFile, expandedFolders, loadingIds, inlineInput, isDirty, fileSave,
+    search.query, search.replaceText, search.caseSensitive, search.wholeWord,
+    search.showReplace, search.showFilters, search.includePattern, search.excludePattern,
+    search.results, search.searching, search.replacing, search.collapsedFiles,
+  ]);
+
+  const { hostSidebar } = useSidebarHost({
+    ctx: appletCtx ?? ({} as AppletCtx),
+    model: sidebarModel,
+    onAction: (action, host) => dispatchCodeSidebarAction(action, {
+      data,
+      search,
+      index: sidebarIndexRef.current,
+      handlers: {
+        setSidebarMode,
+        handleSave,
+        handleRefresh,
+        toggleReplace: () => search.setShowReplace((prev) => !prev),
+        toggleFilters: () => search.setShowFilters((prev) => !prev),
+        changeQuery: search.changeQuery,
+        submitQuery: search.submitQuery,
+        setReplaceText: search.setReplaceText,
+        changeIncludePattern: search.changeIncludePattern,
+        changeExcludePattern: search.changeExcludePattern,
+        toggleCaseSensitive: search.toggleCaseSensitive,
+        toggleWholeWord: search.toggleWholeWord,
+        handleReplaceAll: search.handleReplaceAll,
+        handleSearchResultClick,
+        setCollapsedFiles: search.setCollapsedFiles,
+        handleReplaceInFile: search.handleReplaceInFile,
+        handleFileSelect,
+        handleExpandedChange,
+        loadChildren,
+        handleTreeDrop,
+        handleRename,
+        handleCreate,
+        handleInlineCancel,
+        buildNodeMenuItems,
+        buildEmptyMenuItems,
+      },
+      presentMenu: (token, items) => host.presentMenu(token, items),
+    }),
+  });
+
   return (
     <div ref={panelRootRef} className="comp-code-editor-panel absolute inset-0 flex" data-applet-visibility={appletVisibility}>
       {isDragOver && <div className="absolute inset-0 z-50 border-2 border-primary/40 pointer-events-none" />}
-      {rootsLoading && data.length === 0 ? (
+      {!hostSidebar && (rootsLoading && data.length === 0 ? (
         <div className="comp-code-editor-panel__navigator-loading shrink-0 border-r-[0.5px] border-header-border" style={{ width: navWidth }}>
           <div className="flex items-center gap-2 px-3 py-4 text-muted-foreground" role="status">
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -1693,9 +1777,9 @@ export default function HomeEditorPanel({
               </button>
             </>
           }
-          searchContent={<SidebarSearch folderPath={folderPath} onResultClick={handleSearchResultClick} />}
+          searchContent={<SidebarSearch search={search} onResultClick={handleSearchResultClick} />}
         />
-      )}
+      ))}
       <div className="comp-code-editor-panel__editor flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <FileBreadcrumbs
           path={breadcrumbPath}
