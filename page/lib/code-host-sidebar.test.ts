@@ -111,7 +111,7 @@ describe("buildCodeSidebarModel", () => {
       loading: ["/root"],
       multiSelect: true,
       draggable: false,
-      flyout: false,
+      flyout: true,
     }]);
     expect(model?.editing).toBeUndefined();
   });

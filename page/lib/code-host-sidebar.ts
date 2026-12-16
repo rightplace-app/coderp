@@ -261,7 +261,7 @@ export function buildCodeSidebarModel(
         loading: [...input.loadingIds],
         multiSelect: true,
         draggable: false,
-        flyout: false,
+        flyout: true,
       }];
     }
   } else {
