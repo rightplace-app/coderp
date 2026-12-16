@@ -447,3 +447,9 @@ describe("dispatchCodeSidebarAction", () => {
     expect(handlers.handleReplaceInFile).toHaveBeenCalledWith("/root/src/a.ts");
   });
 });
+
+describe("buildCodeSidebarModel density", () => {
+  it("requests compact row height for the host sidebar", () => {
+    expect(buildCodeSidebarModel(baseInput())?.density).toBe("compact");
+  });
+});

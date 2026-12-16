@@ -304,6 +304,7 @@ export function buildCodeSidebarModel(
   return {
     toolbar: { items: toolbarItems },
     ...(notice ? { notice } : {}),
+    density: "compact",
     body,
     ...(editing ? { editing } : {}),
   };
