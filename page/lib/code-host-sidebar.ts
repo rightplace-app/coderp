@@ -35,6 +35,8 @@ export interface BuildCodeSidebarModelInput {
   folderPath: string;
   data: FileNode[];
   rootsLoading: boolean;
+  /** Why the folder could not be listed; shown in place of an empty tree. */
+  rootsError?: string | null;
   selectedFile: string[];
   expandedFolders: string[];
   loadingIds: ReadonlySet<string>;
@@ -42,6 +44,18 @@ export interface BuildCodeSidebarModelInput {
   isDirty: boolean;
   fileSave: { path: string; phase: "pending" | "error" } | null;
   search: CodeSidebarSearchState;
+}
+
+/**
+ * What to say when the Resource's folder could not be listed. Core's own reason is
+ * kept when it gives one (for example that the folder cannot be opened from where
+ * the page runs), so the page never waits on a file it will not get.
+ */
+export function folderErrorText(error: unknown): string {
+  const reason = error instanceof Error ? error.message.trim()
+    : typeof error === "string" ? error.trim()
+    : "";
+  return reason ? `Could not open this folder. ${reason}` : "Could not open this folder.";
 }
 
 export function codeSidebarFeaturesSupported(features: readonly string[] | undefined): boolean {
@@ -250,6 +264,9 @@ export function buildCodeSidebarModel(
 
     if (input.rootsLoading && input.data.length === 0) {
       notice = { text: "Loading…" };
+      body = [];
+    } else if (input.rootsError && input.data.length === 0) {
+      notice = { text: input.rootsError };
       body = [];
     } else {
       body = [{

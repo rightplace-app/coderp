@@ -6,6 +6,7 @@ import {
   buildCodeSidebarModel,
   codeSidebarFeaturesSupported,
   dispatchCodeSidebarAction,
+  folderErrorText,
   type BuildCodeSidebarModelInput,
   type CodeSidebarHandlers,
   type CodeSidebarIndex,
@@ -123,6 +124,13 @@ describe("buildCodeSidebarModel", () => {
     const loading = buildCodeSidebarModel(baseInput({ data: [], rootsLoading: true }));
     expect(loading?.notice).toEqual({ text: "Loading…" });
     expect(loading?.body).toEqual([]);
+
+    const refused = buildCodeSidebarModel(baseInput({ data: [], rootsError: folderErrorText(new Error("Not available here.")) }));
+    expect(refused?.notice).toEqual({ text: "Could not open this folder. Not available here." });
+    expect(refused?.body).toEqual([]);
+    expect(folderErrorText(undefined)).toBe("Could not open this folder.");
+    // A listing that came back is shown even when an older error is still recorded.
+    expect(buildCodeSidebarModel(baseInput({ rootsError: "Could not open this folder." }))?.notice).toBeUndefined();
 
     const rename = buildCodeSidebarModel(baseInput({
       inlineInput: { parentPath: "/root/src", type: "rename", originalPath: "/root/src/a.ts", originalName: "a.ts" },

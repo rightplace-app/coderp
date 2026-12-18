@@ -54,6 +54,7 @@ import { useCodeSearch } from "../compat/useCodeSearch.js";
 import {
   buildCodeHostSidebarModel,
   dispatchCodeSidebarAction,
+  folderErrorText,
   type CodeSidebarIndex,
   type CodeSidebarMode,
 } from "../lib/code-host-sidebar.js";
@@ -1608,8 +1609,12 @@ export default function HomeEditorPanel({
     }
     return path;
   }, [folderPath, activeFile]);
+  // The folder listing failed: the file kept from last time is never read, so say why
+  // instead of waiting on it.
+  const rootsFailure = !rootsLoading && data.length === 0 ? errors.get("__roots__") : undefined;
+  const rootsError = rootsFailure ? folderErrorText(rootsFailure) : null;
   const loadPhase = fileLoad && fileLoad.path === activeFile ? fileLoad.phase
-    : activeFile && !initialRestoreComplete && !mediaFile ? "pending"
+    : activeFile && !initialRestoreComplete && !mediaFile ? (rootsError ? "error" : "pending")
     : undefined;
   const savePhase = fileSave?.path === activeFile ? fileSave?.phase : undefined;
   const saveLabel = savePhase === "pending" ? "Saving…" : savePhase === "error" ? "Save failed" : isDirty ? "Unsaved" : "Saved";
@@ -1659,6 +1664,7 @@ export default function HomeEditorPanel({
     folderPath,
     data,
     rootsLoading,
+    rootsError,
     selectedFile,
     expandedFolders,
     loadingIds,
@@ -1667,7 +1673,7 @@ export default function HomeEditorPanel({
     fileSave,
     search,
   }, sidebarCapabilities, sidebarIndexRef.current), [
-    sidebarCapabilities, sidebarMode, folderPath, data, rootsLoading,
+    sidebarCapabilities, sidebarMode, folderPath, data, rootsLoading, rootsError,
     selectedFile, expandedFolders, loadingIds, inlineInput, isDirty, fileSave,
     search.query, search.replaceText, search.caseSensitive, search.wholeWord,
     search.showReplace, search.showFilters, search.includePattern, search.excludePattern,
@@ -1721,6 +1727,10 @@ export default function HomeEditorPanel({
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
             Loading…
           </div>
+        </div>
+      ) : rootsError ? (
+        <div className="comp-code-editor-panel__navigator-error shrink-0 border-r-[0.5px] border-header-border" style={{ width: navWidth }}>
+          <div className="px-3 py-4 text-muted-foreground" role="status">{rootsError}</div>
         </div>
       ) : (
         <FileNavigator
@@ -1850,9 +1860,9 @@ export default function HomeEditorPanel({
             hideStatusBar
             onStatusChange={setEditorStatus}
           />
-          {loadPhase && (
+          {(loadPhase || rootsError) && (
             <div className="comp-code-editor-panel__file-message absolute inset-0 flex items-center justify-center bg-background px-4 text-center" role="status">
-              {loadPhase === "pending" ? "Opening file…" : "Could not open file"}
+              {rootsError ?? (loadPhase === "pending" ? "Opening file…" : "Could not open file")}
             </div>
           )}
         </div>
