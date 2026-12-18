@@ -1,6 +1,6 @@
 {
   "appletId": "@rightplace/code",
-  "current": "0.6.2",
+  "current": "0.6.3",
   "packageId": "rightplace.code",
   "schema": 1,
   "versions": {
@@ -55,6 +55,19 @@
       "sha256": "275e46846783798c87d9669c6b936a8b702560548e84b1ae8897a7fdb9239aab",
       "signed": true,
       "size": 201811
+    },
+    "0.6.3": {
+      "commit": "fafd51b394c6b0298f7ec0d219fd4e855ca4cca9",
+      "crateSet": "1.93.0-2",
+      "file": "0.6.3/rightplace.code-0.6.3.rpbundle.zip",
+      "kit": {
+        "digest": "30f3fb2323b42466f907550621f71b9fff0fa0f1c9d9e8d131ddc06e72be1bb0",
+        "version": "0.1.0"
+      },
+      "minHostVersion": "1.0.0-rc.20",
+      "sha256": "06b35608c1993709393caed6678f5e84c56b2cf418f1ab25e93148175dac8ad9",
+      "signed": true,
+      "size": 201955
     }
   }
 }
