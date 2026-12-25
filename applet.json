@@ -1102,8 +1102,8 @@
   "skills": [
     {
       "id": "summarize-open-tabs",
-      "title": "Summarize what files are currently open in the editor",
-      "description": "Read-only digest: list open tabs, mark dirty ones, group by language. Useful before a context switch or before suggesting closing tabs.",
+      "title": "List my open editor files and unsaved ones",
+      "description": "Gives an overview of the files open in the code editor, grouped by language, with unsaved changes flagged. Use for \"what do I have open?\", \"do I have unsaved files?\", \"what was I working on?\".",
       "path": "skills/summarize-open-tabs.md",
       "requires": [
         {
@@ -1118,8 +1118,8 @@
     },
     {
       "id": "explain-current-selection",
-      "title": "Explain the highlighted code selection",
-      "description": "Pull the active selection and the surrounding file context, then explain what the code does. Read-only — never modifies the buffer.",
+      "title": "Explain the code I highlighted",
+      "description": "Reads the lines selected in the code editor and their file, then says in plain words what they do, changing nothing. Use for \"what does this do?\", \"walk me through this function\", \"I don't understand the selected code\".",
       "path": "skills/explain-current-selection.md",
       "requires": [
         {
@@ -1134,8 +1134,8 @@
     },
     {
       "id": "open-and-jump",
-      "title": "Open a file in the editor at a specific line",
-      "description": "Resolve a file reference (path, error trace, lint output) and open it at the right line. Confirms before navigating away from a dirty buffer.",
+      "title": "Open a file at a given line",
+      "description": "Opens a source file in the code editor and jumps to the line named by a path, stack trace or lint message. Use for \"open utils.ts at line 142\", \"take me to the error in this trace\", \"show me where login is defined\".",
       "path": "skills/open-and-jump.md",
       "requires": [
         {
