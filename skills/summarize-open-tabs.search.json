@@ -1,0 +1,29 @@
+{
+  "format": "chunk-1",
+  "requests": [
+    "Summarize the files I have open in the code editor",
+    "List my open editor tabs grouped by language",
+    "What source files was I working on?",
+    "I'm not sure which code files still have unsaved edits",
+    "open editor files",
+    "Give me a digest of buffers in the coding window",
+    "I want to know what I'd lose by closing all editor tabs",
+    "Which file is active among the ones open in the editor?",
+    "what files do I have open?",
+    "what was I working on before lunch",
+    "which editor tabs have unsaved changes",
+    "list open code tabs grouped by language",
+    "before I close everything, what would I lose",
+    "I have like sixty tabs in the editor, give me a digest",
+    "anything unsaved??",
+    "switching projects, quick rundown of what's open in the editor",
+    "What was I even fiddling with before lunch? The editor is crowded",
+    "Am I about to lose unsaved stuff if I shut everything?",
+    "I have a million files up, give me the gist by type",
+    "Which one am I currently focused on, and what else is sitting around?",
+    "Before switching to the client project, take stock of my editor strip",
+    "Any dots next to filenames I forgot about? I mean pending edits",
+    "My boss asks what I'm working on; judge by what's up in the editor",
+    "Is that old stylesheet still hanging open somewhere?"
+  ]
+}

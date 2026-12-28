@@ -1,0 +1,29 @@
+{
+  "format": "chunk-1",
+  "requests": [
+    "Explain the code I highlighted",
+    "Walk me through this selected function in the editor",
+    "What does this snippet I've selected actually do?",
+    "I can't make sense of this block of code",
+    "explain selection",
+    "Describe the logic of the marked lines and their side effects",
+    "I want to understand this before I refactor it",
+    "Tell me the inputs and outputs of the highlighted method",
+    "what does this do?",
+    "explain the highlighted code",
+    "I selected a weird regex, translate it to human words",
+    "why is there a try around this part I marked",
+    "I'm new to this file, walk me through the chunk I highlighted",
+    "explain like I'm a beginner what these lines are for",
+    "before I refactor tell me what this function actually does",
+    "huh??? this block",
+    "I've highlighted this gnarly bit, what on earth is it doing?",
+    "Why would anyone write it like the lines I've got selected?",
+    "Walk a newbie through the chunk under my cursor drag, plain words",
+    "Before I touch this function I marked, tell me what would break",
+    "Is the blue shaded part talking to the network or just shuffling data?",
+    "That regex thing I dragged over looks like cat vomit, decode it",
+    "My mouse is on these ten lines; what goes in and what comes out?",
+    "Translate the selected hieroglyphs for my standup, don't change anything"
+  ]
+}

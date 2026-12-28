@@ -1,0 +1,29 @@
+{
+  "format": "chunk-1",
+  "requests": [
+    "Open app.ts at line 142",
+    "Take me to where this function is defined",
+    "Can you open the file from this stack trace?",
+    "I can't find the spot the lint error is pointing at",
+    "jump to line",
+    "Show the source location of that search hit in the editor",
+    "I want my cursor on the failing line from the error message",
+    "Navigate the code editor to utils/date.ts line 30 column 5",
+    "open foo.ts at line 142",
+    "take me to where calculateTax is defined",
+    "open the file from this stack trace",
+    "jump to line 88 of the checkout component",
+    "show me src/utils/date.ts",
+    "the linter complains in main.rs:57, go there",
+    "go to the spot where the error happens",
+    "open readme",
+    "The crash log says parser.ts line 88, take me there",
+    "Where is formatMoney actually defined? Put me on it",
+    "The linter is yelling about row 210 in utils, show me that spot",
+    "Pop up the config module, the one under src/lib",
+    "My colleague pinged: look at auth.ts:57. Let me see",
+    "Bring up the source of that stack trace's top frame on screen",
+    "I want to stare at the checkout handler myself, navigate me to it",
+    "Column 12, line 9 of index, where the compiler chokes"
+  ]
+}
