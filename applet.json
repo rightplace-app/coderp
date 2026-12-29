@@ -1101,6 +1101,12 @@
   ],
   "skills": [
     {
+      "id": "handed-context",
+      "title": "What you can do with a handed item",
+      "description": "The short text an agent gets together with an rpid of this Applet. Read a fuller skill before acting.",
+      "path": "skills/handed-context.md"
+    },
+    {
       "id": "summarize-open-tabs",
       "title": "List my open editor files and unsaved ones",
       "description": "Gives an overview of the files open in the code editor, grouped by language, with unsaved changes flagged. Use for \"what do I have open?\", \"do I have unsaved files?\", \"what was I working on?\".",
