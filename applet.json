@@ -6,10 +6,10 @@
     "methodsEntry": "dist/methods.wasm"
   },
   "id": "@rightplace/code",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "package": {
     "sdkVersion": "^0.1.0",
-    "minHostVersion": "1.0.0-rc.20",
+    "minHostVersion": "1.0.0-rc.21",
     "publisher": {
       "name": "RightPlace"
     },
@@ -29,6 +29,10 @@
   "resourceTypes": [
     "code_editor"
   ],
+  "availableAsUtil": {
+    "pathSegment": "codefile",
+    "label": "Code"
+  },
   "scopes": [
     "applet:state",
     "code:read",
@@ -46,7 +50,19 @@
     "resources:read",
     "resources:write",
     "places:write",
-    "resource:config:write"
+    "resource:config:write",
+    "methods:invoke",
+    "local_folder:read",
+    "local_folder:write"
+  ],
+  "uses": [
+    {
+      "applet": "@rightplace/local-folder",
+      "methods": [
+        "readFile",
+        "writeFile"
+      ]
+    }
   ],
   "nativeCapabilities": {
     "isolatedMethods": [
@@ -1096,6 +1112,88 @@
         "safety:read-only",
         "metadata",
         "context"
+      ]
+    },
+    {
+      "name": "@rightplace/code.readToolFile",
+      "category": "files",
+      "permission": "local_folder:read",
+      "defaultEnabled": true,
+      "description": "Read a text file of a Local Folder, for Code opened as a tool.",
+      "handler": "backend",
+      "scope": "global",
+      "maxResultBytes": 16777216,
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "hostUuid": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostUuid",
+          "folder",
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {
+        "type": "object"
+      },
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
+      "name": "@rightplace/code.writeToolFile",
+      "category": "files",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Save a text file of a Local Folder, not over a file that changed since it was read.",
+      "handler": "backend",
+      "scope": "global",
+      "maxParamsBytes": 16777216,
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "hostUuid": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "expectedSha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostUuid",
+          "folder",
+          "path",
+          "content",
+          "expectedSha256"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {
+        "type": "null"
+      },
+      "tags": [
+        "kind:setter",
+        "safety:write"
       ]
     }
   ],

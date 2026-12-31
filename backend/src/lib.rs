@@ -23,10 +23,12 @@
 
 mod files;
 mod js;
+mod tool_file;
 
 use js::{to_js_string, truthy};
 use rp_applet_guest::{Ctx, MethodError};
 use serde_json::{json, Map, Value};
+use tool_file::{read_tool_file, write_tool_file};
 
 const APPLET_ID: &str = "@rightplace/code";
 
@@ -47,6 +49,8 @@ rp_applet_guest::methods! {
     copyFiles => copy_files,
     moveFiles => move_files,
     remove => remove,
+    readToolFile => read_tool_file,
+    writeToolFile => write_tool_file,
 }
 
 type R = Result<Value, MethodError>;

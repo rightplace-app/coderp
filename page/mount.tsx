@@ -1,10 +1,11 @@
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ConfirmProvider, ToastProvider } from "@rightplace/ui";
-import type { AppletCtx } from "@rightplace/applet-sdk/v2";
+import { appletOpenedAs, type AppletCtx } from "@rightplace/applet-sdk/v2";
 import CodePage from "./pages/CodePage";
 import EditorPreferences from "./pages/EditorPreferences";
 import CodeSettingsPage from "./pages/CodeSettingsPage";
+import CodeFileTool from "./tool/CodeFileTool";
 import WidgetPanel from "./components/WidgetPanel";
 import { setCodeCtx } from "./host.js";
 import { setFrameCtx } from "./host-stubs/frame-ctx.js";
@@ -53,6 +54,7 @@ export function mount(container: HTMLElement, ctx: MountCtxLike): MountReturn {
   if (ctx.resourceId) tabParams.resourceId = ctx.resourceId;
 
   const isSettings = ctx.tabPath === "settings";
+  const asTool = (ctx.openedAs ?? appletOpenedAs(ctx.resourceId)) === "tool";
 
   const root: Root = createRoot(container);
   root.render(
@@ -74,7 +76,9 @@ export function mount(container: HTMLElement, ctx: MountCtxLike): MountReturn {
               ? createElement(EditorPreferences, { ctx })
               : isSettings
                 ? createElement(CodeSettingsPage, { ctx })
-                : createElement(CodePage),
+                : asTool
+                  ? createElement(CodeFileTool, { ctx })
+                  : createElement(CodePage),
           ),
         ),
       ),
