@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { setCodeCtx } from "../host.js";
-import { saveToolFile, shownText, textToSave, toolFileOf } from "./tool-file.js";
+import { isGone, saveToolFile, shownText, textToSave, toolFileOf } from "./tool-file.js";
 
 const seed = (path: string, more = {}) => ({ file: { appletId: "@rightplace/local-folder", resourceId: "F1", folder: "/w", path, name: "x", ...more } });
 const file = toolFileOf(seed("/w/a.ts"))!;
@@ -60,6 +60,10 @@ describe("saving", () => {
     expect(disk).toBe("theirs");
     disk = null;
     expect(await saveToolFile(file, "new", "old")).toBe("gone");
+  });
+  it("knows a missing file by what the Local Folder says", () => {
+    expect(isGone({ error: { code: "stale_context", message: "root file is unavailable" } })).toBe(true);
+    expect(isGone({ error: { code: "stale_context", message: "resource root is not activated" } })).toBe(false);
   });
   it("is content when the file already holds the text, and passes on every other failure", async () => {
     disk = "new";

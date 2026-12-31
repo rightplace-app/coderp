@@ -41,7 +41,7 @@ type TabViewState = {
 };
 
 /** Host tab-scoped view state (`ctx.sdk.viewState` `{ scope: "tab" }`); null on a host without it. */
-function createTabStorage(ctx: AppletCtx): AppletStateStorage | null {
+export function createTabStorage(ctx: AppletCtx): AppletStateStorage | null {
   const viewState = (ctx.sdk as unknown as { viewState?: TabViewState } | undefined)?.viewState;
   if (viewState?.capabilities?.tabScope !== true) return null;
   return {

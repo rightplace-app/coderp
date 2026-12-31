@@ -33,13 +33,20 @@ export function mount(container: HTMLElement, ctx: MountCtxLike): MountReturn {
   setFrameCtx(ctx);
   const onUnhandled = (e: PromiseRejectionEvent) => {
     const r = e.reason;
+    // Closing or reloading a file ends work the editor still had running, reported as a rejection named
+    // "Canceled". It is no error, and the page must not count as failing for it.
+    if (r?.name === "Canceled" || r?.message === "Canceled") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     if (r instanceof Error) {
       console.error(`[${APPLET_ID}] unhandled rejection:`, r.message, r.stack);
     } else {
       console.error(`[${APPLET_ID}] unhandled rejection (non-Error):`, r);
     }
   };
-  window.addEventListener("unhandledrejection", onUnhandled);
+  window.addEventListener("unhandledrejection", onUnhandled, true);
 
   const vs = (ctx.sdk as unknown as { viewState?: ViewStateApi } | undefined)?.viewState;
   const disposeViewState =
@@ -87,7 +94,7 @@ export function mount(container: HTMLElement, ctx: MountCtxLike): MountReturn {
 
   return {
     unmount: () => {
-      window.removeEventListener("unhandledrejection", onUnhandled);
+      window.removeEventListener("unhandledrejection", onUnhandled, true);
       disposeViewState();
       root.unmount();
     },

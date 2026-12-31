@@ -1,34 +1,38 @@
 // Code as a tool: one text file of a Local Folder, edited and saved in its place. What belongs to a Code
 // Resource (the file tree, search, the project's types, the methods for agents) is not here.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CodeEditor, type EditorStatus } from "@rightplace/code-editor";
 import type { AppletCtx } from "@rightplace/applet-sdk/v2";
-import { Button, useStatefulId } from "@rightplace/ui";
+import { Button, ContextMenu, type ContextMenuState } from "@rightplace/ui";
+import { ClipboardPaste, Copy, Save, Scissors, Terminal } from "lucide-react";
 
 import { useGlobalFooter } from "../lib/footer-sync.js";
 import { useSyncTabToFile } from "../lib/tab-file-sync.js";
 import { useEditorPreferences } from "../state/editorPreferences.js";
-import { errorText, languageOf, readToolFile, saveToolFile, shownText, textToSave, toolFileOf, type ToolFile } from "./tool-file.js";
+import { tabMemory, type Draft, type Remembered } from "./tab-memory.js";
+import { errorText, isGone, languageOf, readToolFile, saveToolFile, shownText, textToSave, toolFileOf, type ToolFile } from "./tool-file.js";
 
 export default function CodeFileTool({ ctx }: { ctx: AppletCtx }) {
+  const memory = useMemo(() => tabMemory(ctx), [ctx]);
   // The hand-over is read once; the tab remembers its file for the next time it loads.
-  const [file, setFile, ready] = useStatefulId<ToolFile | null>(`code-tool:${ctx.resourceId ?? "_"}:file`, null);
-  const [asked, setAsked] = useState(false);
+  const [opened, setOpened] = useState<Remembered | "nothing" | null>(null);
   useEffect(() => {
-    if (!ready || asked) return;
     let live = true;
-    void Promise.resolve(ctx.sdk.workspaces?.takeSeed?.()).catch(() => null).then((seed) => {
+    void Promise.all([
+      Promise.resolve(ctx.sdk.workspaces?.takeSeed?.()).catch(() => null),
+      memory.read().catch((error) => { console.warn("[code] the tab's file could not be recalled:", error); return null; }),
+    ]).then(([seed, remembered]) => {
       if (!live) return;
       const given = toolFileOf(seed);
-      if (given) setFile(given);
-      setAsked(true);
+      if (given) void memory.write({ file: given }).catch((error) => console.warn("[code] the tab's file could not be kept:", error));
+      setOpened(given ? { file: given } : remembered ?? "nothing");
     });
     return () => { live = false; };
-  }, [asked, ctx, ready, setFile]);
+  }, [ctx, memory]);
 
-  if (!asked) return null;
-  if (!file) {
+  if (!opened) return null;
+  if (opened === "nothing") {
     return (
       <div className="comp-code-tool comp-code-tool--empty flex h-full flex-col items-center justify-center gap-2 bg-background p-6 text-center">
         <h2 className="comp-code-tool__title text-lg font-medium">Open a file with Code</h2>
@@ -38,12 +42,14 @@ export default function CodeFileTool({ ctx }: { ctx: AppletCtx }) {
       </div>
     );
   }
-  return <OpenFile key={file.path} ctx={ctx} file={file} />;
+  return <OpenFile ctx={ctx} file={opened.file} draft={opened.draft} memory={memory} />;
 }
 
 type Problem = { kind: "changed" | "gone" | "failed"; text: string };
 
-function OpenFile({ ctx, file }: { ctx: AppletCtx; file: ToolFile }) {
+const KEEP_DRAFT_AFTER_MS = 400;
+
+function OpenFile({ ctx, file, draft, memory }: { ctx: AppletCtx; file: ToolFile; draft?: Draft; memory: ReturnType<typeof tabMemory> }) {
   const tab = useSyncTabToFile(ctx);
   const { settings } = useEditorPreferences(ctx);
   const [text, setText] = useState<string | null>(null);
@@ -52,17 +58,25 @@ function OpenFile({ ctx, file }: { ctx: AppletCtx; file: ToolFile }) {
   const [failed, setFailed] = useState<string | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [status, setStatus] = useState<EditorStatus | null>(null);
+  const [menu, setMenu] = useState<ContextMenuState | null>(null);
   /** The file's text as last read or saved, and what the editor holds. */
   const base = useRef("");
   const held = useRef("");
   const busy = useRef(false);
+  const keeping = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const mark = useCallback(() => {
     const now = textToSave(held.current, base.current) !== base.current;
     setDirty(now);
     tab.onDirtyChange(now);
-    return now;
-  }, [tab]);
+    if (keeping.current) clearTimeout(keeping.current);
+    keeping.current = setTimeout(() => {
+      const unsaved = textToSave(held.current, base.current) !== base.current;
+      void memory.write({ file, ...(unsaved ? { draft: { text: held.current, base: base.current } } : {}) })
+        .catch((error) => console.warn("[code] the unsaved text could not be kept:", error));
+    }, KEEP_DRAFT_AFTER_MS);
+  }, [file, memory, tab]);
+  useEffect(() => () => { if (keeping.current) clearTimeout(keeping.current); }, []);
   const show = useCallback((content: string) => {
     base.current = content;
     held.current = shownText(content);
@@ -74,12 +88,32 @@ function OpenFile({ ctx, file }: { ctx: AppletCtx; file: ToolFile }) {
   useEffect(() => {
     let live = true;
     tab.onFileOpen(file.name);
+    // Text from before the page was loaded again, over the file as it was then.
+    const recall = (kept: Draft) => {
+      base.current = kept.base;
+      held.current = kept.text;
+      setText(kept.text);
+      mark();
+    };
     void readToolFile(file).then(
-      (content) => { if (live) show(content); },
-      (error) => { if (live) setFailed(`${file.name} could not be opened: ${errorText(error)}`); },
+      (content) => {
+        if (!live) return;
+        if (!draft) return show(content);
+        recall(draft);
+        if (content !== draft.base) setProblem({ kind: "changed", text: `${file.name} was changed elsewhere. Your text is not saved yet.` });
+      },
+      (error) => {
+        if (!live) return;
+        const gone = isGone(error);
+        if (!draft) return setFailed(gone ? `${file.name} was moved or deleted.` : `${file.name} could not be opened: ${errorText(error)}`);
+        recall(draft);
+        setProblem(gone
+          ? { kind: "gone", text: `${file.name} was moved or deleted. Your text is not saved.` }
+          : { kind: "failed", text: `${file.name} could not be read: ${errorText(error)}` });
+      },
     );
     return () => { live = false; };
-  }, [file, show, tab]);
+  }, [draft, file, mark, show, tab]);
 
   const save = useCallback(async () => {
     const next = textToSave(held.current, base.current);
@@ -183,6 +217,16 @@ function OpenFile({ ctx, file }: { ctx: AppletCtx; file: ToolFile }) {
             {...settings}
             hideStatusBar
             onStatusChange={setStatus}
+            // As in a Code Resource; Save stands here because this page has no file tree with it.
+            onEditorContextMenu={(event, actions) => setMenu({ x: event.clientX, y: event.clientY, items: [
+              { label: "Save", icon: Save, shortcut: "⌘S", disabled: textToSave(held.current, base.current) === base.current, onAction: () => void save() },
+              { label: "", separator: true, onAction: () => {} },
+              { label: "Cut", icon: Scissors, shortcut: "⌘X", disabled: !actions.selectedText, onAction: actions.cut },
+              { label: "Copy", icon: Copy, shortcut: "⌘C", disabled: !actions.selectedText, onAction: actions.copy },
+              { label: "Paste", icon: ClipboardPaste, shortcut: "⌘V", onAction: actions.paste },
+              { label: "", separator: true, onAction: () => {} },
+              { label: "Command Palette", icon: Terminal, shortcut: "⇧⌘P", onAction: () => { setMenu(null); actions.triggerCommandPalette(); } },
+            ] })}
             onChange={(value) => {
               held.current = value;
               setText(value);
@@ -191,6 +235,7 @@ function OpenFile({ ctx, file }: { ctx: AppletCtx; file: ToolFile }) {
           />
         )}
       </div>
+      <ContextMenu state={menu} onClose={() => setMenu(null)} />
     </div>
   );
 }

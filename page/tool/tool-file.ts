@@ -67,6 +67,13 @@ export function errorText(error: unknown): string {
   return typeof message === "string" && message ? message : typeof body === "string" ? body : "Unknown error";
 }
 
+/** Whether a read failed because the file was moved or deleted. */
+export function isGone(error: unknown): boolean {
+  const body = (error as { error?: unknown } | null)?.error ?? error;
+  const code = (body as { code?: unknown } | null)?.code;
+  return code === "resource_file_unavailable" || /(?:root|resource) (?:file|root entry|entry) is unavailable|resource_file_unavailable|no such file/i.test(errorText(error));
+}
+
 export type Saved = "saved" | "changed" | "gone";
 
 /**
@@ -83,7 +90,7 @@ export async function saveToolFile(file: ToolFile, text: string, base: string): 
     try {
       now = await readToolFile(file);
     } catch (readError) {
-      if (/resource_file_unavailable|entry is unavailable|no such file/i.test(`${(readError as { code?: unknown })?.code ?? ""} ${errorText(readError)}`)) return "gone";
+      if (isGone(readError)) return "gone";
       throw readError;
     }
     if (now === text) return "saved";
