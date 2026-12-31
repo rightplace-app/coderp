@@ -30,6 +30,17 @@ describe("what a tool tab remembers", () => {
     expect(["environment.ts", "keyboard.ts", "main.rs"].filter((name) => !keepsDraft(name, "let token = next();"))).toEqual([]);
     expect(keepsDraft("a.ts", "x".repeat(2_000_001))).toBe(false);
   });
+  it("looks at the file's path below its folder when it writes", async () => {
+    let kept = "";
+    const viewState = { capabilities: { tabScope: true }, get: async () => kept, set: async (_key: string, value: string) => { kept = value; } };
+    const memory = tabMemory({ resourceId: "tool:x", sdk: { viewState } } as never);
+    const draftOf = async (path: string) => {
+      await memory.write({ file: { resourceId: "F1", folder: "/secret/w", path, name: path.split("/").pop()! }, draft: { text: "K=1", baseSha256: "00" } });
+      return (await memory.read())?.draft?.text;
+    };
+    for (const path of ["/secret/w/env.prod.json", "/secret/w/config/env.yaml", "/secret/w/env/a.txt", "/secret/w/.env"]) expect([path, await draftOf(path)]).toEqual([path, undefined]);
+    expect(await draftOf("/secret/w/src/a.ts")).toBe("K=1");
+  });
   it("ignores what it cannot read", () => {
     expect([null, "", "{", "{}", JSON.stringify({ file: { path: "/w/key.pem" } })].map(rememberedOf)).toEqual([null, null, null, null, null]);
   });

@@ -12,7 +12,7 @@ export interface Remembered { file: ToolFile; draft?: Draft }
 
 const LARGEST_DRAFT = 2_000_000;
 
-const SECRET_NAME = /(^|[._-])env([._-]|$)|secret|credential|passw|token|service[._-]?account|wp-config|api[._-]?key|private/i;
+const SECRET_NAME = /(^|[\\/._-])env([\\/._-]|$)|secret|credential|passw|token|service[._-]?account|wp-config|api[._-]?key|private/i;
 const SECRET_TEXT = /-----BEGIN [A-Z ]*PRIVATE KEY|\b[spr]k_live_|\bsk-[\w-]{20}|\bgh[pousr]_\w{20}|\bgithub_pat_|\bAKIA[0-9A-Z]{16}|\bxox[abpr]-|\bAIza[\w-]{30}|(?:passw(?:or)?d|pwd|secret|(?:api|access)[_-]?key|token)[\w-]*["']?\s*[:=]\s*["'][^"'\s]{8}/i;
 /** The same without quotes, as settings and shell files write it. In a program that is an ordinary assignment. */
 const SECRET_SETTING = /(?:passw(?:or)?d|pwd|secret|(?:api|access)[_-]?key|token)[\w-]*["']?\s*[:=]\s*\S{8}/i;
