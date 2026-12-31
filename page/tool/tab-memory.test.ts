@@ -22,8 +22,11 @@ describe("what a tool tab remembers", () => {
     expect(await memory.read()).toEqual({ file });
   });
   it("keeps no copy of a file of secrets, and none of a very long text", () => {
-    for (const name of [".env", "prod.env", ".env.local", "env.prod.json", "secrets.yaml", "wp-config.php", "api-key.txt"]) expect([name, keepsDraft(name, "K=1")]).toEqual([name, false]);
+    for (const name of [".env", "prod.env", ".env.local", "env.prod.json", "secrets.yaml", "wp-config.php", "api-key.txt", "/credentials/aws.ini"]) expect([name, keepsDraft(name, "K=1")]).toEqual([name, false]);
     for (const text of ["-----BEGIN RSA PRIVATE KEY-----", "const k = 'sk_live_abc'", 'password: "correct-horse"']) expect([text, keepsDraft("a.ts", text)]).toEqual([text, false]);
+    for (const [name, text] of [["a.yaml", "db_password: hunter2hunter2"], ["a.ini", "api_key = 0123456789"], ["a.sh", "export GITHUB_TOKEN=abcdefghij"], ["n.txt", "pwd: longpassword"]]) {
+      expect([name, keepsDraft(name, text)]).toEqual([name, false]);
+    }
     expect(["environment.ts", "keyboard.ts", "main.rs"].filter((name) => !keepsDraft(name, "let token = next();"))).toEqual([]);
     expect(keepsDraft("a.ts", "x".repeat(2_000_001))).toBe(false);
   });
