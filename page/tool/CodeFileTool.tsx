@@ -11,7 +11,7 @@ import { useGlobalFooter } from "../lib/footer-sync.js";
 import { useSyncTabToFile } from "../lib/tab-file-sync.js";
 import { useEditorPreferences } from "../state/editorPreferences.js";
 import { tabMemory, type Draft, type Remembered } from "./tab-memory.js";
-import { errorText, isGone, languageOf, readToolFile, saveToolFile, shownText, textToSave, toolFileOf, type ToolFile } from "./tool-file.js";
+import { errorText, isGone, languageOf, readToolFile, saveToolFile, sha256, shownText, textToSave, toolFileOf, type ToolFile } from "./tool-file.js";
 
 export default function CodeFileTool({ ctx }: { ctx: AppletCtx }) {
   const memory = useMemo(() => tabMemory(ctx), [ctx]);
@@ -70,11 +70,17 @@ function OpenFile({ ctx, file, draft, memory }: { ctx: AppletCtx; file: ToolFile
     setDirty(now);
     tab.onDirtyChange(now);
     if (keeping.current) clearTimeout(keeping.current);
-    keeping.current = setTimeout(() => {
-      const unsaved = textToSave(held.current, base.current) !== base.current;
-      void memory.write({ file, ...(unsaved ? { draft: { text: held.current, base: base.current } } : {}) })
-        .catch((error) => console.warn("[code] the unsaved text could not be kept:", error));
-    }, KEEP_DRAFT_AFTER_MS);
+    const keep = async () => {
+      const text = held.current;
+      const draft = textToSave(text, base.current) === base.current ? undefined : { text, baseSha256: await sha256(base.current) };
+      // Saved or typed on while the hash was made: the later call writes.
+      if (draft && (held.current !== text || textToSave(text, base.current) === base.current)) return;
+      await memory.write({ file, ...(draft ? { draft } : {}) });
+    };
+    const failed = (error: unknown) => console.warn("[code] the unsaved text could not be kept:", error);
+    // Nothing unsaved: what was kept goes at once.
+    if (!now) void keep().catch(failed);
+    else keeping.current = setTimeout(() => void keep().catch(failed), KEEP_DRAFT_AFTER_MS);
   }, [file, memory, tab]);
   useEffect(() => () => { if (keeping.current) clearTimeout(keeping.current); }, []);
   const show = useCallback((content: string) => {
@@ -89,24 +95,26 @@ function OpenFile({ ctx, file, draft, memory }: { ctx: AppletCtx; file: ToolFile
     let live = true;
     tab.onFileOpen(file.name);
     // Text from before the page was loaded again, over the file as it was then.
-    const recall = (kept: Draft) => {
-      base.current = kept.base;
+    const recall = (kept: Draft, over: string) => {
+      base.current = over;
       held.current = kept.text;
       setText(kept.text);
       mark();
     };
     void readToolFile(file).then(
-      (content) => {
+      async (content) => {
+        const same = draft && await sha256(content) === draft.baseSha256;
         if (!live) return;
         if (!draft) return show(content);
-        recall(draft);
-        if (content !== draft.base) setProblem({ kind: "changed", text: `${file.name} was changed elsewhere. Your text is not saved yet.` });
+        // What the file held then is not known any more: over "" no save goes through until the person chose.
+        recall(draft, same ? content : "");
+        if (!same) setProblem({ kind: "changed", text: `${file.name} was changed elsewhere. Your text is not saved yet.` });
       },
       (error) => {
         if (!live) return;
         const gone = isGone(error);
         if (!draft) return setFailed(gone ? `${file.name} was moved or deleted.` : `${file.name} could not be opened: ${errorText(error)}`);
-        recall(draft);
+        recall(draft, "");
         setProblem(gone
           ? { kind: "gone", text: `${file.name} was moved or deleted. Your text is not saved.` }
           : { kind: "failed", text: `${file.name} could not be read: ${errorText(error)}` });
