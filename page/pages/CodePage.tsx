@@ -118,6 +118,15 @@ export default function ResourceCodePage() {
   );
 }
 
+/** The folder open in a tool tab (`view`), which has no Resource: its state stays with the tab. */
+export function CodeFolder({ ctx, folderPath, view }: { ctx: AppletCtx; folderPath: string; view: string }) {
+  const tabSync = useSyncTabToFile(ctx);
+  bindCodeMethods(folderPath, ctx.methods, view);
+  return (
+    <CodePageInner ctx={ctx} folderPath={folderPath} sessionId={`${view}:${folderPath}`} tabScoped resourceId={view} onFileOpen={tabSync.onFileOpen} renderDiagnostics={ctx.renderDiagnostics} />
+  );
+}
+
 interface CodePageInnerProps {
   ctx: AppletCtx;
   folderPath: string;

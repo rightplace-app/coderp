@@ -1,5 +1,5 @@
-// Code as a tool: one text file of a Local Folder, edited and saved in its place. What belongs to a Code
-// Resource (the file tree, search, the project's types, the methods for agents) is not here.
+// Code as a tool: one text file of a Local Folder, edited and saved in its place, or, with no file handed
+// over, a folder the person opens for this tab. Neither is a Code Resource: nothing is added to the project.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CodeEditor, type EditorStatus } from "@rightplace/code-editor";
@@ -10,6 +10,8 @@ import { ClipboardPaste, Copy, Save, Scissors, Terminal } from "lucide-react";
 import { useGlobalFooter } from "../lib/footer-sync.js";
 import { useSyncTabToFile } from "../lib/tab-file-sync.js";
 import { useEditorPreferences } from "../state/editorPreferences.js";
+import { CodeFolder } from "../pages/CodePage.js";
+import { ChooseFolder, useToolFolder } from "./ChooseFolder.js";
 import { tabMemory, type Draft, type Remembered } from "./tab-memory.js";
 import { errorText, isGone, languageOf, readToolFile, saveToolFile, sha256, shownText, textToSave, toolFileOf, type ToolFile } from "./tool-file.js";
 
@@ -32,17 +34,18 @@ export default function CodeFileTool({ ctx }: { ctx: AppletCtx }) {
   }, [ctx, memory]);
 
   if (!opened) return null;
-  if (opened === "nothing") {
-    return (
-      <div className="comp-code-tool comp-code-tool--empty flex h-full flex-col items-center justify-center gap-2 bg-background p-6 text-center">
-        <h2 className="comp-code-tool__title text-lg font-medium">Open a file with Code</h2>
-        <p className="comp-code-tool__note max-w-md opacity-70">
-          In a Local Folder, right-click a code or text file and choose Open with, then Code.
-        </p>
-      </div>
-    );
-  }
+  if (opened === "nothing") return <FolderTool ctx={ctx} />;
   return <OpenFile ctx={ctx} file={opened.file} draft={opened.draft} memory={memory} />;
+}
+
+/** Nothing was handed over: the person opens a folder, and its code in this tab. */
+function FolderTool({ ctx }: { ctx: AppletCtx }) {
+  const { folder, error, choose } = useToolFolder(ctx, "code-root");
+  if (folder === undefined) return null;
+  if (folder) return <CodeFolder key={folder.path} ctx={ctx} folderPath={folder.path} view={ctx.resourceId ?? ""} />;
+  return (
+    <ChooseFolder ctx={ctx} title="Open a folder of code" note="Choose a folder on this computer, or drop one here. It opens in this tab only and is not added to the project." error={error} onChoose={choose} />
+  );
 }
 
 type Problem = { kind: "changed" | "gone" | "failed"; text: string };
